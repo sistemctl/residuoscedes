@@ -1,0 +1,28 @@
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Dependencias y compilados
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Archivos subidos y respaldos (datos reales)
+uploads/
+backups/
+*.sql.gz
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+*.log
+uploads-test/
+*.tsbuildinfo
+backups-test/
+certs/
+deploy/
+scripts/daemon/

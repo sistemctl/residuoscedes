@@ -1,0 +1,150 @@
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<!-- Menú lateral (escritorio) -->
+<aside class="lateral vidrio" aria-label="Menú principal">
+  <div class="marca">
+    @if (identidad.identidad().logos.principal; as logo) {
+      <img class="marca-logo" [src]="logo" alt="" width="44" height="44" />
+    }
+    <div class="marca-texto">
+      <strong>{{ identidad.nombre() }}</strong>
+      <span>{{ nombreApp }}</span>
+    </div>
+  </div>
+
+  <a class="conexion" routerLink="/pendientes" [class.desconectado]="!conexion.enLinea()">
+    <span class="punto" aria-hidden="true"></span>
+    <span>{{ conexion.enLinea() ? 'En línea' : 'Sin conexión' }}</span>
+    @if (sync.cantidad()) {
+      <span class="chip chip-alerta">{{ sync.cantidad() }} pendiente(s)</span>
+    }
+  </a>
+
+  <nav class="navegacion">
+    @for (grupo of grupos(); track grupo.nombre) {
+      <p class="grupo">{{ grupo.nombre }}</p>
+      @for (o of grupo.items; track o.ruta) {
+        <a class="enlace" [routerLink]="o.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page">
+          <app-icono [nombre]="o.icono" />
+          <span>{{ o.etiqueta }}</span>
+          @if (o.ruta === '/pendientes' && sync.cantidad()) {
+            <span class="contador">{{ sync.cantidad() }}</span>
+          }
+          @if (o.fase) {
+            <span class="fase" title="Disponible en la fase {{ o.fase }}">F{{ o.fase }}</span>
+          }
+        </a>
+      }
+    }
+  </nav>
+
+  <div class="usuario-pie">
+    <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+    <div class="usuario-datos">
+      <strong>{{ sesion.usuario()?.nombre }}</strong>
+      <span>{{ nombrePerfil[sesion.usuario()!.perfil] }}</span>
+    </div>
+    <button type="button" class="boton boton-fantasma boton-icono" (click)="salir()" title="Cerrar sesión" aria-label="Cerrar sesión">
+      <app-icono nombre="salir" />
+    </button>
+  </div>
+</aside>
+
+<!-- Barra superior (celular) -->
+<header class="superior vidrio">
+  @if (identidad.identidad().logos.principal; as logo) {
+    <img class="marca-logo" [src]="logo" alt="" width="36" height="36" />
+  }
+  <div class="superior-texto">
+    <strong>{{ tituloActual() || identidad.nombre() }}</strong>
+    <span>{{ identidad.nombre() }}</span>
+  </div>
+  @if (!conexion.enLinea() || sync.cantidad()) {
+    <a class="pildora" routerLink="/pendientes" [class.desconectado]="!conexion.enLinea()" [attr.aria-label]="(conexion.enLinea() ? 'En línea' : 'Sin conexión') + (sync.cantidad() ? ', ' + sync.cantidad() + ' pendientes' : '')">
+      <app-icono [nombre]="conexion.enLinea() ? 'pendientes' : 'sinRed'" [tamano]="18" />
+      @if (sync.cantidad()) {
+        <span>{{ sync.cantidad() }}</span>
+      }
+    </a>
+  }
+  <a class="avatar" routerLink="/mi-cuenta" aria-label="Mi cuenta">{{ iniciales() }}</a>
+</header>
+
+<main id="contenido" class="contenido" tabindex="-1">
+  @if (actualizacion()) {
+    <div class="franja franja-info" role="status">
+      <app-icono nombre="sincronizar" [tamano]="18" />
+      <span>Hay una versión nueva de la aplicación.</span>
+      <button type="button" class="boton boton-pequeno boton-primario" (click)="actualizar()">Actualizar</button>
+    </div>
+  }
+  @if (!conexion.enLinea()) {
+    <div class="franja" role="status">
+      <app-icono nombre="sinRed" [tamano]="18" />
+      <span><strong>Sin conexión.</strong> Los registros nuevos se guardan en este dispositivo y se envían solos al volver la señal.</span>
+    </div>
+  }
+  <router-outlet />
+</main>
+
+<!-- Barra inferior (celular) -->
+<nav class="inferior vidrio" aria-label="Accesos rápidos">
+  @for (o of principales(); track o.ruta) {
+    <a [routerLink]="o.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page" [class.destacado]="o.ruta === '/nueva-recoleccion'">
+      <app-icono [nombre]="o.icono" [tamano]="o.ruta === '/nueva-recoleccion' ? 26 : 22" />
+      <span>{{ o.ruta === '/nueva-recoleccion' ? 'Nueva' : o.etiqueta }}</span>
+    </a>
+  }
+  <button type="button" (click)="abrirMenu()" [attr.aria-expanded]="menuAbierto()">
+    <app-icono nombre="menu" [tamano]="22" />
+    <span>Menú</span>
+  </button>
+</nav>
+
+<!-- Hoja con el menú completo (celular) -->
+<dialog #hoja class="dialogo hoja" (close)="menuAbierto.set(false)" (click)="$event.target === hoja && cerrarMenu()" aria-label="Menú">
+  <div class="dialogo-cuerpo">
+    <div class="hoja-cabecera">
+      <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+      <div class="usuario-datos">
+        <strong>{{ sesion.usuario()?.nombre }}</strong>
+        <span>{{ nombrePerfil[sesion.usuario()!.perfil] }}{{ sesion.usuario()?.cargo ? ' · ' + sesion.usuario()?.cargo?.nombre : '' }}</span>
+      </div>
+      <button type="button" class="boton boton-fantasma boton-icono" (click)="cerrarMenu()" aria-label="Cerrar menú">
+        <app-icono nombre="cerrar" />
+      </button>
+    </div>
+    <nav class="navegacion">
+      @for (grupo of grupos(); track grupo.nombre) {
+        <p class="grupo">{{ grupo.nombre }}</p>
+        @for (o of grupo.items; track o.ruta) {
+          <a class="enlace" [routerLink]="o.ruta" routerLinkActive="activo" (click)="cerrarMenu()">
+            <app-icono [nombre]="o.icono" />
+            <span>{{ o.etiqueta }}</span>
+            @if (o.fase) {
+              <span class="fase">F{{ o.fase }}</span>
+            }
+          </a>
+        }
+      }
+    </nav>
+    <div class="segmentado" role="group" aria-label="Tema">
+      <button type="button" [attr.aria-pressed]="preferencias.tema() === 'claro'" (click)="cambiarTema('claro')"><app-icono nombre="sol" [tamano]="18" />Claro</button>
+      <button type="button" [attr.aria-pressed]="preferencias.tema() === 'oscuro'" (click)="cambiarTema('oscuro')"><app-icono nombre="luna" [tamano]="18" />Oscuro</button>
+      <button type="button" [attr.aria-pressed]="preferencias.tema() === 'sistema'" (click)="cambiarTema('sistema')"><app-icono nombre="monitor" [tamano]="18" />Auto</button>
+    </div>
+    <button type="button" class="boton boton-peligro boton-bloque" (click)="salir()"><app-icono nombre="salir" />Cerrar sesión</button>
+  </div>
+</dialog>
+
+<!-- Aviso de cierre por inactividad (informe: aviso un minuto antes) -->
+<dialog #avisoInactividad class="dialogo" (cancel)="$event.preventDefault()" aria-labelledby="titulo-inactividad">
+  <div class="dialogo-cuerpo">
+    <h2 id="titulo-inactividad"><app-icono nombre="reloj" /> ¿Sigue ahí?</h2>
+    <p>Por seguridad, su sesión se cerrará en <strong>{{ inactividad.avisoSegundos() }} segundos</strong> por inactividad.</p>
+    <div class="acciones">
+      <button type="button" class="boton" (click)="salir()">Cerrar sesión</button>
+      <button type="button" class="boton boton-primario" (click)="inactividad.continuar()">Seguir trabajando</button>
+    </div>
+  </div>
+</dialog>

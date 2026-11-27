@@ -1,0 +1,175 @@
+<div class="pagina">
+  <header class="pagina-encabezado">
+    <div>
+      <h1>Auditoría y respaldos</h1>
+      <p class="tenue">Copias de seguridad de la base de datos y registro de todas las acciones realizadas en el sistema.</p>
+    </div>
+    <span class="chip"><app-icono nombre="escudo" [tamano]="14" /> Solo administrador</span>
+  </header>
+
+  <!-- Copias de seguridad -->
+  <section class="tarjeta" aria-labelledby="t-respaldos">
+    <div class="cabecera">
+      <div>
+        <h2 id="t-respaldos">Copias de seguridad</h2>
+        <p class="tenue pequeno">
+          @if (configuracion(); as c) {
+            @if (c.horaAutomatica !== null) {
+              Automáticas todos los días a las {{ c.horaAutomatica }}:00 (hora de Colombia).
+            } @else {
+              Copia automática desactivada.
+            }
+            Se conservan {{ c.diasRetencion }} días, en la base de datos y en la carpeta <code>backups</code> del servidor.
+          }
+        </p>
+      </div>
+      <button type="button" class="boton boton-primario" (click)="generar()" [disabled]="generando()">
+        @if (generando()) {
+          <span class="cargando" aria-hidden="true"></span> Generando…
+        } @else {
+          <app-icono nombre="escudo" /> Generar copia ahora
+        }
+      </button>
+    </div>
+
+    @if (ultimo(); as u) {
+      <div class="aviso aviso-exito pequeno"><app-icono nombre="check" /> Última copia correcta: {{ u.creadoEn | date: "d MMM y, h:mm a" }} ({{ tamano(u.tamanoBytes) }}).</div>
+    } @else if (respaldos()) {
+      <div class="aviso aviso-alerta pequeno"><app-icono nombre="alerta" /> Aún no hay copias de seguridad. Genere una ahora.</div>
+    }
+
+    @if (respaldos()?.length) {
+      <div class="tabla-desplazable">
+        <table class="tabla">
+          <thead>
+            <tr><th>Fecha</th><th>Tipo</th><th class="der">Tamaño</th><th class="der">Filas</th><th>Estado</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (r of respaldos(); track r.id) {
+              <tr>
+                <td>{{ r.creadoEn | date: "d MMM y, h:mm a" }}</td>
+                <td>{{ r.tipo === 'automatico' ? 'Automática' : 'Manual' }}</td>
+                <td class="der">{{ r.exitoso ? tamano(r.tamanoBytes) : '—' }}</td>
+                <td class="der">{{ r.exitoso ? r.filas.toLocaleString('es-CO') : '—' }}</td>
+                <td>
+                  @if (r.exitoso) {
+                    <span class="chip">Correcta</span>
+                  } @else {
+                    <span class="chip chip-error" [title]="r.mensaje ?? ''">Falló</span>
+                  }
+                </td>
+                <td class="der">
+                  @if (r.exitoso) {
+                    <button type="button" class="boton boton-pequeno boton-fantasma" (click)="descargar(r)" [disabled]="descargando() === r.id">
+                      @if (descargando() === r.id) {
+                        <span class="cargando" aria-hidden="true"></span>
+                      } @else {
+                        <app-icono nombre="subir" [tamano]="16" />
+                      }
+                      Descargar
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <details class="restaurar">
+      <summary>¿Cómo restaurar una copia?</summary>
+      <ol>
+        <li>Descargue el archivo <code>.sql.gz</code>.</li>
+        <li>En el servidor local: <code>gunzip -c archivo.sql.gz | docker exec -i cm-mysql mysql --default-character-set=utf8mb4 -ucm_app -p control_materiales</code></li>
+        <li>En cPanel: phpMyAdmin → base de datos → <em>Importar</em> → elija el archivo .sql.gz.</li>
+      </ol>
+      <p class="tenue pequeno">Las fotos y firmas están en la carpeta <code>uploads</code>: respáldela también (el script <code>scripts/respaldo.ps1</code> lo hace).</p>
+    </details>
+  </section>
+
+  <!-- Auditoría -->
+  <section class="tarjeta" aria-labelledby="t-auditoria">
+    <h2 id="t-auditoria">Registro de acciones</h2>
+    <div class="rejilla-form filtros">
+      <div class="campo">
+        <label for="a-desde">Desde</label>
+        <input id="a-desde" type="date" class="control" [value]="filtro().desde" (change)="cambiar('desde', $any($event.target).value)" />
+      </div>
+      <div class="campo">
+        <label for="a-hasta">Hasta</label>
+        <input id="a-hasta" type="date" class="control" [value]="filtro().hasta" (change)="cambiar('hasta', $any($event.target).value)" />
+      </div>
+      <div class="campo">
+        <label for="a-accion">Acción</label>
+        <select id="a-accion" class="control" (change)="cambiar('accion', $any($event.target).value)">
+          @for (g of grupos; track g.valor) {
+            <option [value]="g.valor" [selected]="g.valor === filtro().accion">{{ g.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="a-usuario">Usuario</label>
+        <select id="a-usuario" class="control" (change)="cambiar('usuarioId', $any($event.target).value)">
+          <option value="">Todos</option>
+          @for (u of usuarios(); track u.id) {
+            <option [value]="u.id">{{ u.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="a-texto">Buscar</label>
+        <input id="a-texto" type="search" class="control" placeholder="Usuario, IP o N° de elemento" [value]="filtro().texto" (input)="cambiar('texto', $any($event.target).value)" />
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="aviso aviso-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</div>
+    }
+    <p class="tenue pequeno conteo">
+      {{ total().toLocaleString('es-CO') }} acción(es)
+      @if (cargando()) {
+        <span class="cargando" aria-hidden="true"></span>
+      }
+    </p>
+
+    <ul class="eventos" role="list">
+      @for (e of eventos(); track e.id) {
+        <li class="evento">
+          <button type="button" class="resumen" (click)="abierto.set(abierto() === e.id ? null : e.id)" [attr.aria-expanded]="abierto() === e.id">
+            <span class="fecha">{{ e.fecha | date: 'd MMM y' }}<br /><strong>{{ e.fecha | date: 'h:mm:ss a' }}</strong></span>
+            <span class="que">
+              <span class="chip" [class]="'chip ' + claseAccion(e.accion)">{{ nombreAccion(e.accion) }}</span>
+              <span class="quien">{{ e.usuarioNombre || 'Sistema / desconocido' }}{{ e.entidadId ? ' · ' + e.entidad + ' ' + e.entidadId : '' }}</span>
+            </span>
+            <span class="donde tenue pequeno">{{ e.ip }}<br />{{ dispositivo(e.dispositivo) }}</span>
+          </button>
+          @if (abierto() === e.id) {
+            <div class="detalle">
+              <dl>
+                <dt>Acción</dt>
+                <dd><code>{{ e.accion }}</code></dd>
+                <dt>Dispositivo</dt>
+                <dd>{{ e.dispositivo || '—' }}</dd>
+              </dl>
+              @if (e.detalle) {
+                <pre>{{ e.detalle | json }}</pre>
+              }
+            </div>
+          }
+        </li>
+      } @empty {
+        @if (!cargando()) {
+          <li class="vacio">No hay acciones con estos filtros.</li>
+        }
+      }
+    </ul>
+
+    @if (paginas() > 1) {
+      <nav class="paginacion" aria-label="Páginas">
+        <button type="button" class="boton boton-pequeno" (click)="buscar(pagina() - 1)" [disabled]="pagina() <= 1 || cargando()">Anterior</button>
+        <span class="tenue pequeno">Página {{ pagina() }} de {{ paginas() }}</span>
+        <button type="button" class="boton boton-pequeno" (click)="buscar(pagina() + 1)" [disabled]="pagina() >= paginas() || cargando()">Siguiente</button>
+      </nav>
+    }
+  </section>
+</div>

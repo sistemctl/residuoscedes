@@ -1,0 +1,235 @@
+<div class="pagina">
+  <header class="pagina-encabezado">
+    <div>
+      <h1>Identidad institucional</h1>
+      <p class="tenue">Nombre, colores y logos que aparecen en la app, los PDF y los reportes. Los cambios se aplican de inmediato, sin reinstalar.</p>
+    </div>
+    <span class="chip"><app-icono nombre="escudo" [tamano]="14" /> Solo administrador</span>
+  </header>
+
+  <!-- Vista previa del encabezado del talonario -->
+  <section class="tarjeta" aria-labelledby="t-previa">
+    <h2 id="t-previa">Vista previa del formato</h2>
+    <div class="talonario" [style.--p]="colorPrincipal()" [style.--a]="colorAcento()" [style.--tp]="textoPrincipal()">
+      <div class="tal-encabezado">
+        @if (servicio.identidad().logos.principal; as logo) {
+          <img class="tal-logo" [src]="logo" alt="" />
+        }
+        <div class="tal-titulos">
+          <strong class="tal-entidad">{{ vista().nombreEntidad || 'Nombre de la entidad' }}</strong>
+          <span class="tal-subtitulo">{{ vista().subtitulo }}</span>
+          <span class="tal-formato">{{ vista().tituloFormato || 'Título del formato' }}</span>
+        </div>
+        <div class="tal-derecha">
+          @if (servicio.identidad().logos.secundario; as logo2) {
+            <img class="tal-logo2" [src]="logo2" alt="" />
+          }
+          <div class="tal-numero">
+            <span>REGISTRO N°</span>
+            <strong>001</strong>
+          </div>
+        </div>
+      </div>
+      @if (vista().codigoFormato || vista().versionFormato) {
+        <p class="tal-codigo">
+          @if (vista().codigoFormato) {
+            Código: {{ vista().codigoFormato }}
+          }
+          @if (vista().versionFormato) {
+            · Versión: {{ vista().versionFormato }}
+          }
+        </p>
+      }
+      <div class="tal-tabla" role="presentation">
+        <span>Clasificación de residuos</span><span>Color / Recipiente</span><span>Fecha</span><span>Peso kg</span><span>Firma responsable</span>
+      </div>
+      <div class="tal-fila" role="presentation">
+        <span>No Aprovechables (Ordinarios)</span><span><em class="tal-bolsa">BOLSA NEGRA</em></span><span></span><span></span><span></span>
+      </div>
+      <div class="tal-fila" role="presentation">
+        <span>Aprovechables / Reciclables</span><span><em class="tal-carton">CARTÓN</em></span><span></span><span></span><span></span>
+      </div>
+      @if (vista().piePagina) {
+        <p class="tal-pie">{{ vista().piePagina }}</p>
+      }
+    </div>
+  </section>
+
+  <!-- Textos y colores -->
+  <section class="tarjeta" aria-labelledby="t-textos">
+    <h2 id="t-textos">Textos y colores</h2>
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="formulario">
+      <div class="rejilla-form">
+        <div class="campo">
+          <label for="i-nombre">Nombre de la entidad</label>
+          <input id="i-nombre" class="control" formControlName="nombreEntidad" />
+          @if (form.controls.nombreEntidad.touched && form.controls.nombreEntidad.invalid) {
+            <span class="error-campo">Escriba el nombre (mínimo 2 caracteres)</span>
+          }
+        </div>
+        <div class="campo">
+          <label for="i-subtitulo">Subtítulo</label>
+          <input id="i-subtitulo" class="control" formControlName="subtitulo" />
+        </div>
+        <div class="campo ancho">
+          <label for="i-titulo">Título del formato</label>
+          <input id="i-titulo" class="control" formControlName="tituloFormato" />
+          @if (form.controls.tituloFormato.touched && form.controls.tituloFormato.invalid) {
+            <span class="error-campo">Escriba el título del formato</span>
+          }
+        </div>
+        <div class="campo">
+          <label for="i-codigo">Código del formato <span class="tenue">(opcional)</span></label>
+          <input id="i-codigo" class="control" formControlName="codigoFormato" placeholder="Ej. FO-GA-001" />
+        </div>
+        <div class="campo">
+          <label for="i-version">Versión <span class="tenue">(opcional)</span></label>
+          <input id="i-version" class="control" formControlName="versionFormato" placeholder="Ej. 01" />
+        </div>
+        <div class="campo ancho">
+          <label for="i-pie">Texto del pie de página</label>
+          <input id="i-pie" class="control" formControlName="piePagina" />
+        </div>
+        <div class="campo">
+          <label for="i-color">Color principal</label>
+          <div class="color">
+            <input type="color" [value]="colorPrincipal()" (input)="colorDesdeSelector('colorPrincipal', $any($event.target).value)" aria-label="Elegir color principal" />
+            <input id="i-color" class="control" formControlName="colorPrincipal" maxlength="7" spellcheck="false" />
+          </div>
+          <span class="ayuda">Encabezados de tablas en PDF y acento de la app.</span>
+          @if (form.controls.colorPrincipal.invalid) {
+            <span class="error-campo">Formato #RRGGBB</span>
+          }
+        </div>
+        <div class="campo">
+          <label for="i-acento">Color de acento</label>
+          <div class="color">
+            <input type="color" [value]="colorAcento()" (input)="colorDesdeSelector('colorAcento', $any($event.target).value)" aria-label="Elegir color de acento" />
+            <input id="i-acento" class="control" formControlName="colorAcento" maxlength="7" spellcheck="false" />
+          </div>
+          <span class="ayuda">Registro N° y línea bajo el encabezado.</span>
+          @if (form.controls.colorAcento.invalid) {
+            <span class="error-campo">Formato #RRGGBB</span>
+          }
+        </div>
+      </div>
+      @if (error()) {
+        <div class="aviso aviso-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</div>
+      }
+      <div class="acciones">
+        <button type="button" class="boton boton-fantasma" (click)="restaurarColores()"><app-icono nombre="restaurar" /> Colores del talonario</button>
+        <button type="button" class="boton" (click)="descartar()" [disabled]="!form.dirty">Descartar</button>
+        <button type="submit" class="boton boton-primario" [disabled]="guardando() || !form.dirty">
+          @if (guardando()) {
+            <span class="cargando" aria-hidden="true"></span>
+          } @else {
+            <app-icono nombre="check" />
+          }
+          Guardar cambios
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Logos -->
+  <section aria-labelledby="t-logos">
+    <h2 id="t-logos" class="titulo-seccion">Logos</h2>
+    <p class="tenue">PNG, JPG o SVG de máximo 2 MB. Los SVG se convierten a PNG. Los logos anteriores se conservan en el historial y los PDF ya generados no cambian.</p>
+    <div class="logos">
+      @for (l of logos; track l.tipo) {
+        <article class="tarjeta logo-tarjeta">
+          <div class="logo-cabecera">
+            <h3>{{ l.titulo }}</h3>
+            @if (servicio.identidad().logosPersonalizados[l.tipo]) {
+              <span class="chip">Personalizado</span>
+            } @else if (servicio.identidad().logos[l.tipo]) {
+              <span class="chip chip-neutro">Por defecto</span>
+            } @else {
+              <span class="chip chip-neutro">Sin logo</span>
+            }
+          </div>
+          <div class="lienzo">
+            @if (servicio.identidad().logos[l.tipo]; as url) {
+              <img [src]="url" [alt]="l.titulo" />
+            } @else {
+              <span class="tenue pequeno">Sin imagen</span>
+            }
+          </div>
+          <p class="pequeno tenue uso">{{ l.uso }}</p>
+          <div class="logo-acciones">
+            <label class="boton boton-pequeno boton-primario">
+              <app-icono nombre="subir" [tamano]="18" /> {{ servicio.identidad().logos[l.tipo] ? 'Cambiar' : 'Subir' }}
+              <input type="file" class="oculto-visual" accept="image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg" (change)="elegirArchivo(l, $event)" />
+            </label>
+            @if (servicio.identidad().logosPersonalizados[l.tipo]) {
+              <button type="button" class="boton boton-pequeno" (click)="pedirRestaurar(l)">
+                <app-icono nombre="restaurar" [tamano]="18" /> {{ l.tieneDefecto ? 'Restaurar por defecto' : 'Quitar' }}
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+</div>
+
+<!-- Confirmar subida con vista previa y ajuste -->
+<dialog #dialogoLogo class="dialogo" aria-labelledby="t-subir" (close)="logoEnCurso.set(null)">
+  <div class="dialogo-cuerpo">
+    <h2 id="t-subir">{{ logoEnCurso()?.titulo }}</h2>
+    @if (previa(); as src) {
+      <div class="previas">
+        <figure>
+          <div class="lienzo claro"><img [src]="src" alt="Vista previa sobre fondo claro" /></div>
+          <figcaption class="pequeno tenue">Fondo claro</figcaption>
+        </figure>
+        <figure>
+          <div class="lienzo oscuro"><img [src]="src" alt="Vista previa sobre fondo oscuro" /></div>
+          <figcaption class="pequeno tenue">Fondo oscuro</figcaption>
+        </figure>
+      </div>
+      <p class="pequeno tenue">{{ archivo()?.name }} · {{ ((archivo()?.size ?? 0) / 1024).toFixed(0) }} KB</p>
+    }
+    <label class="interruptor">
+      <input type="checkbox" [checked]="recortarBordes()" (change)="recortarBordes.set(!recortarBordes())" />
+      <span>
+        <strong>Recortar bordes vacíos automáticamente</strong><br />
+        <span class="pequeno tenue">Quita márgenes blancos o transparentes alrededor del logo.</span>
+      </span>
+    </label>
+    <div class="aviso"><app-icono nombre="info" /> {{ logoEnCurso()?.ajuste }}</div>
+    @if (errorLogo()) {
+      <div class="aviso aviso-error" role="alert"><app-icono nombre="alerta" /> {{ errorLogo() }}</div>
+    }
+    <div class="acciones">
+      <button type="button" class="boton" (click)="cancelarLogo()">Cancelar</button>
+      <button type="button" class="boton boton-primario" (click)="subirLogo()" [disabled]="subiendo()">
+        @if (subiendo()) {
+          <span class="cargando" aria-hidden="true"></span>
+        } @else {
+          <app-icono nombre="subir" />
+        }
+        Guardar logo
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Confirmar restauración -->
+<dialog #dialogoRestaurar class="dialogo" aria-labelledby="t-restaurar">
+  <div class="dialogo-cuerpo">
+    <h2 id="t-restaurar">{{ paraRestaurar()?.tieneDefecto ? 'Restaurar logo por defecto' : 'Quitar logo' }}</h2>
+    <p>
+      @if (paraRestaurar()?.tieneDefecto) {
+        Se volverá a usar el logo de Clínica CEDES como <strong>{{ paraRestaurar()?.titulo?.toLowerCase() }}</strong>.
+      } @else {
+        Se quitará el <strong>{{ paraRestaurar()?.titulo?.toLowerCase() }}</strong> de la app y de los próximos PDF.
+      }
+      El archivo actual queda en el historial.
+    </p>
+    <div class="acciones">
+      <button type="button" class="boton" (click)="cerrarRestaurar()">Cancelar</button>
+      <button type="button" class="boton boton-primario" (click)="restaurar()" [disabled]="subiendo()">Confirmar</button>
+    </div>
+  </div>
+</dialog>

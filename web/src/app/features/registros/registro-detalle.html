@@ -1,0 +1,234 @@
+<div class="pagina">
+  <a class="volver" routerLink="/registros"><span class="girar"><app-icono nombre="flecha" [tamano]="18" /></span> Registros</a>
+
+  @if (error()) {
+    <div class="aviso aviso-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</div>
+  } @else if (!registro()) {
+    <p class="vacio"><span class="cargando" aria-hidden="true"></span> Cargando registro…</p>
+  } @else {
+    @let r = registro()!;
+    <header class="pagina-encabezado">
+      <div class="titulo">
+        <div class="numero" [class.anulado]="r.estado === 'anulado'">
+          <span>REGISTRO N°</span>
+          <strong>{{ r.numero }}</strong>
+        </div>
+        <div>
+          <h1 class="oracion">{{ identidad.identidad().tituloFormato | lowercase }}</h1>
+          <p class="tenue">{{ r.fechaRegistro | date: "EEEE d 'de' MMMM 'de' y, h:mm a" }}</p>
+        </div>
+      </div>
+      <div class="acciones">
+        <button type="button" class="boton boton-primario" (click)="pdf(false)" [disabled]="descargando()"><app-icono nombre="reportes" /> PDF</button>
+        @if (r.fotos.length) {
+          <button type="button" class="boton" (click)="pdf(true)" [disabled]="descargando()"><app-icono nombre="identidad" /> PDF con fotos</button>
+        }
+        @if (r.permisos.editar) {
+          <button type="button" class="boton" (click)="abrirEdicion()"><app-icono nombre="editar" /> Editar</button>
+        }
+        @if (r.permisos.anular) {
+          <button type="button" class="boton boton-peligro" (click)="abrirAnulacion()"><app-icono nombre="cerrar" /> Anular</button>
+        }
+      </div>
+    </header>
+
+    @if (r.anulacion) {
+      <div class="aviso aviso-error" role="status">
+        <app-icono nombre="alerta" />
+        <span><strong>Registro anulado</strong> el {{ r.anulacion.fecha | date: 'd MMM y, h:mm a' }} · Motivo: {{ r.anulacion.motivo }}</span>
+      </div>
+    }
+    @if (r.permisos.editar && r.permisos.editableHasta) {
+      <p class="ayuda">Puede editarlo o anularlo hasta el {{ r.permisos.editableHasta | date: "d MMM, h:mm a" }}</p>
+    }
+
+    <section class="tarjeta" aria-labelledby="t-datos">
+      <h2 id="t-datos" class="oculto-visual">Datos del registro</h2>
+      <dl class="datos">
+        <div><dt>Sede / área</dt><dd>{{ r.sede?.nombre ?? 'Sin especificar' }}</dd></div>
+        <div><dt>Responsable</dt><dd>{{ r.responsable.nombre }}<span class="tenue"> · {{ r.responsable.cargo ?? 'Sin cargo' }}</span></dd></div>
+        <div>
+          <dt>Ubicación</dt>
+          <dd>
+            @if (r.ubicacion; as u) {
+              <a [href]="'https://www.google.com/maps?q=' + u.latitud + ',' + u.longitud" target="_blank" rel="noopener">{{ u.latitud.toFixed(5) }}, {{ u.longitud.toFixed(5) }}</a>
+            } @else {
+              No registrada
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Estado</dt>
+          <dd class="chips">
+            <span class="chip" [class.chip-error]="r.estado === 'anulado'">{{ r.estado === 'anulado' ? 'Anulado' : 'Activo' }}</span>
+            @if (r.esPrueba) {
+              <span class="chip chip-alerta">Prueba</span>
+            }
+            @if (r.creadoSinConexion) {
+              <span class="chip chip-neutro">Creado sin conexión</span>
+            }
+          </dd>
+        </div>
+      </dl>
+
+      <div class="tabla-talonario" role="table" aria-label="Materiales y pesos">
+        <div class="fila cab" role="row">
+          <span role="columnheader">Clasificación de residuos</span><span role="columnheader">Color / recipiente</span><span role="columnheader">Fecha</span><span role="columnheader" class="der">Peso kg</span>
+        </div>
+        @for (d of r.detalles; track d.id) {
+          <div class="fila" role="row">
+            <span role="cell" class="clasif">{{ d.clasificacion.nombre }}</span>
+            <span role="cell"><app-etiqueta-recipiente [nombre]="d.recipiente.nombre" [fondo]="d.recipiente.colorFondo" [borde]="d.recipiente.colorBorde" /></span>
+            <span role="cell">{{ fechaCorta(d.fechaPesada) }}</span>
+            <span role="cell" class="der peso">{{ fmtKg(d.pesoKg) }}</span>
+          </div>
+        }
+        <div class="fila total" role="row">
+          <span role="cell">Total</span><span role="cell"></span><span role="cell"></span><span role="cell" class="der">{{ fmtKg(r.totales.totalKg) }} kg</span>
+        </div>
+      </div>
+      <div class="indicadores">
+        <span><strong>{{ fmtKg(r.totales.aprovechable) }} kg</strong> aprovechables</span>
+        <span><strong>{{ fmtKg(r.totales.noAprovechable) }} kg</strong> no aprovechables</span>
+        @if (r.totales.peligroso) {
+          <span><strong>{{ fmtKg(r.totales.peligroso) }} kg</strong> peligrosos</span>
+        }
+        <span class="aprov"><strong>{{ porcentaje() | number: '1.0-1' }} %</strong> de aprovechamiento</span>
+      </div>
+      @if (r.observaciones) {
+        <div class="obs"><span class="etiqueta">Observaciones</span><p>{{ r.observaciones }}</p></div>
+      }
+    </section>
+
+    @if (r.fotos.length) {
+      <section class="tarjeta" aria-labelledby="t-fotos">
+        <h2 id="t-fotos">Fotos de evidencia <span class="chip chip-neutro">{{ r.fotos.length }}</span></h2>
+        <ul class="galeria" role="list">
+          @for (f of r.fotos; track f.id; let i = $index) {
+            <li>
+              <button type="button" (click)="verFoto(f.id)" [attr.aria-label]="'Ver foto ' + (i + 1)">
+                <app-imagen-api [src]="base() + '/fotos/' + f.id + '?miniatura=1'" [alt]="'Foto ' + (i + 1)" />
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="tarjeta firmas" aria-labelledby="t-firmas">
+      <h2 id="t-firmas" class="oculto-visual">Firmas</h2>
+      <figure>
+        <div class="firma">
+          @if (r.firma.tiene) {
+            <app-imagen-api [src]="base() + '/firmas/responsable'" alt="Firma del responsable" ajuste="contain" />
+          }
+        </div>
+        <figcaption>
+          <strong>Firma del responsable del registro</strong>
+          <span>{{ r.responsable.nombre }}</span>
+          <span class="tenue">{{ r.responsable.cargo ?? 'Sin cargo' }}</span>
+        </figcaption>
+      </figure>
+      @if (r.receptor; as rec) {
+        <figure>
+          <div class="firma">
+            @if (rec.tieneFirma) {
+              <app-imagen-api [src]="base() + '/firmas/receptor'" alt="Firma de quien recibe" ajuste="contain" />
+            }
+          </div>
+          <figcaption>
+            <strong>Recibe (operador / gestor externo)</strong>
+            <span>{{ rec.nombre }}</span>
+            <span class="tenue">{{ rec.documento ? 'Doc. ' + rec.documento : '' }}{{ rec.entidad ? ' · ' + rec.entidad : '' }}</span>
+          </figcaption>
+        </figure>
+      }
+    </section>
+
+    <section class="integridad" [class.alterado]="!r.firma.integridadOk">
+      <app-icono [nombre]="r.firma.integridadOk ? 'escudo' : 'alerta'" [tamano]="18" />
+      <span>
+        @if (r.firma.integridadOk) {
+          Contenido íntegro: coincide con lo firmado el {{ r.firma.fecha | date: 'd MMM y, h:mm a' }}
+        } @else {
+          El contenido no coincide con la huella registrada. Revise la auditoría.
+        }
+        <code>SHA-256 {{ r.firma.hash }}</code>
+      </span>
+    </section>
+  }
+</div>
+
+<!-- Foto ampliada -->
+<dialog #dialogoFoto class="dialogo dialogo-foto" (click)="$event.target === dialogoFoto && dialogoFoto.close()" aria-label="Foto ampliada">
+  @if (fotoAbierta(); as fid) {
+    <div class="visor">
+      <app-imagen-api [src]="base() + '/fotos/' + fid" alt="Foto de evidencia" ajuste="contain" />
+      <div class="controles-visor">
+        <button type="button" class="boton boton-icono" (click)="moverFoto(-1)" aria-label="Foto anterior"><span class="girar"><app-icono nombre="flecha" /></span></button>
+        <span>{{ numeroFoto() }} / {{ registro()?.fotos?.length }}</span>
+        <button type="button" class="boton boton-icono" (click)="moverFoto(1)" aria-label="Foto siguiente"><app-icono nombre="flecha" /></button>
+        <button type="button" class="boton boton-icono" (click)="dialogoFoto.close()" aria-label="Cerrar"><app-icono nombre="cerrar" /></button>
+      </div>
+    </div>
+  }
+</dialog>
+
+<!-- Editar -->
+<dialog #dialogoEditar class="dialogo dialogo-ancho" aria-labelledby="t-editar">
+  <div class="dialogo-cuerpo">
+    <h2 id="t-editar">Editar registro N° {{ registro()?.numero }}</h2>
+    <div class="rejilla-form">
+      <div class="campo">
+        <label for="e-sede">Sede / área</label>
+        <select id="e-sede" class="control" (change)="sedeId.set(+$any($event.target).value || null)">
+          <option value="" [selected]="!sedeId()">Sin especificar</option>
+          @for (s of catalogos.sedes(); track s.id) {
+            <option [value]="s.id" [selected]="s.id === sedeId()">{{ s.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="e-motivo">Motivo del cambio <span class="tenue">(queda en la auditoría)</span></label>
+        <input id="e-motivo" class="control" maxlength="255" [value]="motivoEdicion()" (input)="motivoEdicion.set($any($event.target).value)" placeholder="Ej. Corrección del peso" />
+      </div>
+    </div>
+    <app-editor-lineas [(lineas)]="lineas" [mostrarErrores]="mostrarErrores()" />
+    <div class="campo">
+      <label for="e-obs">Observaciones</label>
+      <textarea id="e-obs" class="control" rows="2" maxlength="2000" [value]="observaciones()" (input)="observaciones.set($any($event.target).value)"></textarea>
+    </div>
+    <p class="ayuda">Las fotos y las firmas no se modifican. La huella de integridad se recalcula y el cambio queda en la auditoría.</p>
+    @if (errorDialogo()) {
+      <div class="aviso aviso-error" role="alert"><app-icono nombre="alerta" /> {{ errorDialogo() }}</div>
+    }
+    <div class="acciones">
+      <button type="button" class="boton" (click)="dialogoEditar.close()">Cancelar</button>
+      <button type="button" class="boton boton-primario" (click)="guardarEdicion()" [disabled]="guardando()">
+        @if (guardando()) {
+          <span class="cargando" aria-hidden="true"></span>
+        }
+        Guardar cambios
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Anular -->
+<dialog #dialogoAnular class="dialogo" aria-labelledby="t-anular">
+  <div class="dialogo-cuerpo">
+    <h2 id="t-anular">Anular registro N° {{ registro()?.numero }}</h2>
+    <p>El registro no se borra: queda marcado como <strong>anulado</strong>, con su motivo, y deja de contar en la analítica.</p>
+    <div class="campo">
+      <label for="a-motivo">Motivo de la anulación</label>
+      <textarea id="a-motivo" class="control" rows="3" maxlength="255" [value]="motivoAnulacion()" (input)="motivoAnulacion.set($any($event.target).value)" placeholder="Ej. Registro duplicado por error"></textarea>
+    </div>
+    @if (errorDialogo()) {
+      <div class="aviso aviso-error" role="alert"><app-icono nombre="alerta" /> {{ errorDialogo() }}</div>
+    }
+    <div class="acciones">
+      <button type="button" class="boton" (click)="dialogoAnular.close()">Cancelar</button>
+      <button type="button" class="boton boton-primario peligro" (click)="anular()" [disabled]="guardando()">Anular registro</button>
+    </div>
+  </div>
+</dialog>

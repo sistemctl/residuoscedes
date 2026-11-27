@@ -1,0 +1,108 @@
+<div class="pagina">
+  <header class="pagina-encabezado">
+    <div>
+      <h1>Pendientes de envío</h1>
+      <p class="tenue">Registros guardados en este dispositivo sin conexión. Se envían solos cuando vuelve la señal.</p>
+    </div>
+    <button type="button" class="boton boton-primario" (click)="sincronizarAhora()" [disabled]="sync.sincronizando() || !sync.cantidad()">
+      <span [class.girando]="sync.sincronizando()"><app-icono nombre="sincronizar" /></span>
+      {{ sync.sincronizando() ? 'Enviando…' : 'Sincronizar ahora' }}
+    </button>
+  </header>
+
+  <section class="tarjeta estado" [class.sin-red]="!conexion.enLinea()">
+    <span class="icono-estado"><app-icono [nombre]="conexion.enLinea() ? 'enLinea' : 'sinRed'" [tamano]="26" /></span>
+    <div>
+      <strong>{{ conexion.enLinea() ? 'En línea' : 'Sin conexión con el servidor' }}</strong>
+      <span class="tenue pequeno">
+        @if (sync.cantidad()) {
+          {{ sync.cantidad() }} registro(s) por enviar{{ sync.conProblema() ? ' · ' + sync.conProblema() + ' requieren atención' : '' }}.
+        } @else {
+          No hay registros pendientes.
+        }
+        @if (sync.ultimaSincronizacion(); as u) {
+          Último envío: {{ u | date: 'h:mm a' }}.
+        }
+      </span>
+    </div>
+  </section>
+
+  @if (sync.pendientes().length) {
+    <ul class="lista" role="list">
+      @for (p of sync.pendientes(); track p.uuid) {
+        <li class="tarjeta pendiente">
+          <div class="numero">
+            <span>N° PROV.</span>
+            <strong>{{ p.numeroProvisional }}</strong>
+          </div>
+          <div class="datos">
+            <strong>{{ p.datos['fechaRegistro'] | date: "d MMM y, h:mm a" }}</strong>
+            <span class="tenue pequeno">{{ p.resumen.sede ?? 'Sin sede' }} · {{ p.resumen.lineas }} material(es) · {{ p.resumen.fotos }} foto(s)</span>
+            <span class="chips">
+              <span class="chip" [class]="'chip ' + estados[p.estado].clase">{{ estados[p.estado].texto }}</span>
+              @if (p.intentos) {
+                <span class="chip chip-neutro">{{ p.intentos }} intento(s)</span>
+              }
+            </span>
+            @if (p.ultimoError && p.estado !== 'enviando') {
+              <span class="error-pendiente"><app-icono nombre="alerta" [tamano]="14" /> {{ p.ultimoError }}</span>
+            }
+          </div>
+          <div class="lado">
+            <strong class="peso">{{ fmtKg(p.resumen.totalKg) }} <span>kg</span></strong>
+            <div class="botones">
+              <button type="button" class="boton boton-pequeno" (click)="sync.reintentar(p.uuid)" [disabled]="sync.sincronizando() || !conexion.enLinea()" title="Reintentar ahora">
+                <app-icono nombre="sincronizar" [tamano]="16" /> Reintentar
+              </button>
+              <button type="button" class="boton boton-pequeno boton-fantasma" (click)="pedirDescartar(p)" [disabled]="p.estado === 'enviando'" [attr.aria-label]="'Descartar ' + p.numeroProvisional" title="Descartar">
+                <app-icono nombre="basura" [tamano]="16" />
+              </button>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <section class="tarjeta vacio">
+      <app-icono nombre="check" [tamano]="40" />
+      <p>Todo está enviado al servidor.</p>
+      <a class="boton" routerLink="/registros"><app-icono nombre="registros" /> Ver registros</a>
+    </section>
+  }
+
+  <section class="tarjeta preparar" aria-labelledby="t-preparar">
+    <h2 id="t-preparar"><app-icono nombre="pendientes" /> Antes de ir a una zona sin cobertura</h2>
+    <p class="tenue">Actualice la copia local de catálogos (clasificaciones, recipientes, sedes), la identidad institucional y su firma registrada, para diligenciar registros sin conexión.</p>
+    <ul class="consejos">
+      <li>No cierre sesión ni deje la app inactiva más de 30 minutos: sin conexión no se puede volver a ingresar.</li>
+      <li>No borre los datos del navegador mientras haya registros pendientes.</li>
+    </ul>
+    <div class="acciones">
+      @if (espacio(); as e) {
+        <span class="tenue pequeno espacio">Espacio usado en el dispositivo: {{ mb(e.usado) }} MB de {{ mb(e.total) }} MB</span>
+      }
+      <button type="button" class="boton" (click)="preparar()" [disabled]="preparando() || !conexion.enLinea()">
+        @if (preparando()) {
+          <span class="cargando" aria-hidden="true"></span>
+        } @else {
+          <app-icono nombre="subir" />
+        }
+        Preparar para trabajar sin conexión
+      </button>
+    </div>
+    @if (preparadoEn(); as f) {
+      <p class="ayuda">Copia local actualizada: {{ f | date: 'h:mm a' }}.</p>
+    }
+  </section>
+</div>
+
+<dialog #dialogo class="dialogo" aria-labelledby="t-descartar">
+  <div class="dialogo-cuerpo">
+    <h2 id="t-descartar">Descartar {{ paraDescartar()?.numeroProvisional }}</h2>
+    <p>El registro, sus fotos y firmas se borrarán de este dispositivo <strong>sin enviarse</strong>. Esta acción no se puede deshacer.</p>
+    <div class="acciones">
+      <button type="button" class="boton" (click)="dialogo.close()">Cancelar</button>
+      <button type="button" class="boton boton-primario descartar" (click)="descartar()"><app-icono nombre="basura" /> Descartar</button>
+    </div>
+  </div>
+</dialog>

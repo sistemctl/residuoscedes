@@ -1,0 +1,100 @@
+.ingreso {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  gap: 1rem;
+  padding: 24px 16px;
+}
+
+.panel {
+  width: min(420px, 100%);
+  padding: clamp(1.5rem, 1rem + 2vw, 2.25rem);
+  border-radius: var(--radio-xl);
+  display: grid;
+  gap: 1.25rem;
+  animation: aparecer 320ms var(--transicion) both;
+}
+
+.encabezado {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+}
+.logos {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.logo {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--sombra);
+}
+.logo-sec {
+  width: auto;
+  max-width: 140px;
+  height: 72px;
+  border-radius: var(--radio);
+  padding: 6px;
+}
+.entidad {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  color: var(--principal-fuerte);
+}
+.subtitulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--texto-suave);
+}
+h1 {
+  margin: 0.75rem 0 0;
+  font-size: 1.3rem;
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+.con-boton {
+  position: relative;
+}
+.con-boton .control {
+  padding-right: 3.25rem;
+}
+.con-boton .boton {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.aviso app-icono {
+  margin-top: 1px;
+}
+
+.pie {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--texto-tenue);
+  text-align: center;
+}
+.pie app-icono {
+  display: inline-flex;
+  vertical-align: -3px;
+  margin-right: 0.3rem;
+}
+.pie-entidad {
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--texto-tenue);
+}

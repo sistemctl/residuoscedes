@@ -1,0 +1,39 @@
+# Lo que NO entra a la imagen de Docker.
+
+# Dependencias y compilados de Windows: se instalan y compilan dentro de la imagen (Linux).
+# Copiar node_modules de Windows rompe sharp (fotos y logos).
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+**/*.tsbuildinfo
+
+# Secretos: las variables llegan por el entorno (env_file), nunca dentro de la imagen.
+.env
+.env.*
+!.env.example
+certs
+
+# Datos reales y de pruebas: viven en volúmenes.
+uploads
+uploads-test
+backups
+backups-test
+deploy
+
+# Pruebas, herramientas y documentos que no se necesitan en producción.
+api/test
+api/.claude
+api/vitest.config*.ts
+scripts
+docker
+.git
+.gitignore
+.gitattributes
+.vscode
+**/*.log
+*.pdf
+**/*.md
+Dockerfile
+docker-compose*.yml
+.dockerignore

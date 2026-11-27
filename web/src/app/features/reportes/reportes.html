@@ -1,0 +1,97 @@
+<div class="pagina">
+  <header class="pagina-encabezado">
+    <div>
+      <h1>Reportes</h1>
+      <p class="tenue">Descargue reportes en PDF o Excel con los filtros que elija. Los totales los calcula el servidor; no incluyen registros anulados ni de prueba.</p>
+    </div>
+  </header>
+
+  <app-filtros-analitica />
+
+  @if (resumen(); as r) {
+    <p class="alcance" aria-live="polite">
+      <app-icono nombre="info" [tamano]="18" />
+      <span>
+        Con estos filtros: <strong>{{ r.kpis.registros }} registro(s)</strong> y <strong>{{ fmt(r.kpis.totalKg) }} kg</strong>
+        ({{ r.kpis.porcentajeAprovechamiento | number: '1.0-1' }} % aprovechable) entre el {{ r.periodo.desde | date: 'd MMM y' }} y el {{ r.periodo.hasta | date: 'd MMM y' }}.
+      </span>
+    </p>
+  }
+
+  <div class="reportes">
+    <article class="tarjeta reporte">
+      <span class="icono-reporte pdf"><app-icono nombre="reportes" [tamano]="26" /></span>
+      <h2>Reporte consolidado</h2>
+      <p class="tenue">
+        PDF con el encabezado institucional, los indicadores del periodo, los totales por clasificación, recipiente, sede y responsable, y el listado de registros.
+      </p>
+      <label class="interruptor"><input type="checkbox" [checked]="conFirmas()" (change)="conFirmas.set(!conFirmas())" /> Incluir la firma del responsable en el listado</label>
+      <label class="interruptor"><input type="checkbox" [checked]="conFotos()" (change)="conFotos.set(!conFotos())" /> Incluir anexo con las fotos de evidencia</label>
+      <button type="button" class="boton boton-primario" (click)="pdfConsolidado()" [disabled]="!!descargando()">
+        @if (descargando() === 'pdf') {
+          <span class="cargando" aria-hidden="true"></span> Generando…
+        } @else {
+          <app-icono nombre="subir" /> Descargar PDF
+        }
+      </button>
+    </article>
+
+    <article class="tarjeta reporte">
+      <span class="icono-reporte excel"><app-icono nombre="analitica" [tamano]="26" /></span>
+      <h2>Datos en Excel</h2>
+      <p class="tenue">
+        Libro con tres hojas: <strong>Resumen</strong> (indicadores y totales), <strong>Detalle</strong> (una fila por pesada, con filtros) y
+        <strong>Mensual</strong> (consolidado por clasificación del año).
+      </p>
+      <button type="button" class="boton boton-primario" (click)="excelConsolidado()" [disabled]="!!descargando()">
+        @if (descargando() === 'excel') {
+          <span class="cargando" aria-hidden="true"></span> Generando…
+        } @else {
+          <app-icono nombre="subir" /> Descargar Excel
+        }
+      </button>
+    </article>
+
+    <article class="tarjeta reporte">
+      <span class="icono-reporte mensual"><app-icono nombre="registros" [tamano]="26" /></span>
+      <h2>Consolidado mensual por clasificación</h2>
+      <p class="tenue">Kilogramos por mes y clasificación de un año, con el % de aprovechamiento. Soporte para el plan de gestión de residuos de la institución.</p>
+      <div class="rejilla-form">
+        <div class="campo">
+          <label for="r-anio">Año</label>
+          <select id="r-anio" class="control" (change)="anio.set(+$any($event.target).value)">
+            @for (a of filtros.anios(); track a) {
+              <option [value]="a" [selected]="a === anio()">{{ a }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="r-sede">Sede / área</label>
+          <select id="r-sede" class="control" (change)="sedeMensual.set($any($event.target).value)">
+            <option value="">Todas</option>
+            @for (s of catalogos.sedes(); track s.id) {
+              <option [value]="s.id">{{ s.nombre }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="acciones">
+        <button type="button" class="boton" (click)="mensual('xlsx')" [disabled]="!!descargando()">
+          @if (descargando() === 'mensual-xlsx') {
+            <span class="cargando" aria-hidden="true"></span>
+          }
+          Excel
+        </button>
+        <button type="button" class="boton boton-primario" (click)="mensual('pdf')" [disabled]="!!descargando()">
+          @if (descargando() === 'mensual-pdf') {
+            <span class="cargando" aria-hidden="true"></span>
+          } @else {
+            <app-icono nombre="subir" />
+          }
+          PDF
+        </button>
+      </div>
+    </article>
+  </div>
+  <p class="ayuda">Cada descarga queda registrada en la auditoría (usuario, fecha, IP y filtros usados).</p>
+</div>

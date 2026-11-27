@@ -1,0 +1,78 @@
+# =============================================================================
+#  Producción con Docker: aplicación + base de datos.
+#
+#    docker compose -f docker-compose.prod.yml up -d --build      # construir y arrancar
+#    docker compose -f docker-compose.prod.yml run --rm app node api/dist/database/seeds/seed.js   # solo la primera vez
+#    docker compose -f docker-compose.prod.yml logs -f app
+#
+#  ⚠ NUNCA use "down -v": borra los volúmenes (base de datos, fotos y copias).
+#  Lee las claves del archivo .env (el mismo de desarrollo; ver .env.example).
+# =============================================================================
+name: control-materiales
+
+services:
+  mysql:
+    # Versión fija: se actualiza a propósito, no por accidente.
+    image: mysql:8.4.13
+    container_name: ${MYSQL_CONTAINER:-cm-mysql}
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_DATABASE: ${DB_NAME:-control_materiales}
+      MYSQL_USER: ${DB_USER:-cm_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+      - --max-allowed-packet=64M
+    # Sin puertos publicados: solo la app (red interna) llega a la base.
+    # Para administrarla:  docker exec -it cm-mysql mysql --default-character-set=utf8mb4 -u cm_app -p
+    volumes:
+      - cm_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  app:
+    build: .
+    image: control-materiales:${APP_VERSION:-latest}
+    container_name: ${APP_CONTAINER:-cm-app}
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    env_file:
+      - ${ENV_FILE:-.env}
+    environment:
+      # Dentro de Docker la base se llama "mysql" (no 127.0.0.1, que sería el propio contenedor).
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      NODE_ENV: production
+      PORT: "3101"
+      # Sin proxy delante: "loopback". Detrás de un proxy HTTPS (Caddy, Nginx, Traefik), poner la IP o la
+      # subred del proxy (p. ej. 172.18.0.0/16) para que la app vea la IP real de cada usuario: el bloqueo
+      # de ingreso y los límites de solicitudes van por IP.
+      TRUST_PROXY: ${TRUST_PROXY:-loopback}
+      # Rutas dentro del contenedor (volúmenes). El HTTPS local de Windows no se usa aquí.
+      UPLOADS_DIR: /app/uploads
+      BACKUPS_DIR: /app/backups
+      HTTPS_CERT: ""
+      HTTPS_KEY: ""
+      HTTPS_CA: ""
+    ports:
+      - "${APP_PORT:-3101}:3101"
+    volumes:
+      # Fotos, firmas y logos, y copias de seguridad: sobreviven a cada actualización de la imagen.
+      - cm_uploads:/app/uploads
+      - cm_backups:/app/backups
+    stop_grace_period: 30s
+
+volumes:
+  cm_mysql_data:
+  cm_uploads:
+  cm_backups:

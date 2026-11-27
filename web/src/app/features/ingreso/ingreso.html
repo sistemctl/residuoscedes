@@ -1,0 +1,68 @@
+<main class="ingreso">
+  <section class="panel vidrio" aria-labelledby="titulo-ingreso">
+    <header class="encabezado">
+      <div class="logos">
+        @if (identidad.identidad().logos.principal; as logo) {
+          <img class="logo" [src]="logo" [alt]="'Logo de ' + identidad.nombre()" width="96" height="96" />
+        }
+        @if (identidad.identidad().logos.secundario; as logo2) {
+          <img class="logo logo-sec" [src]="logo2" alt="Logo aliado" height="72" />
+        }
+      </div>
+      <p class="entidad">{{ identidad.identidad().nombreEntidad }}</p>
+      @if (identidad.identidad().subtitulo) {
+        <p class="subtitulo">{{ identidad.identidad().subtitulo }}</p>
+      }
+      <h1 id="titulo-ingreso">{{ nombreApp }}</h1>
+    </header>
+
+    @if (motivo() === 'inactividad') {
+      <div class="aviso aviso-alerta" role="status"><app-icono nombre="reloj" /> Su sesión se cerró por inactividad. Ingrese de nuevo.</div>
+    } @else if (motivo() === 'expirada') {
+      <div class="aviso aviso-alerta" role="status"><app-icono nombre="reloj" /> Su sesión expiró. Ingrese de nuevo.</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+      <div class="campo">
+        <label for="usuario">Usuario</label>
+        <input id="usuario" class="control" formControlName="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" />
+        @if (form.controls.usuario.touched && form.controls.usuario.invalid) {
+          <span class="error-campo">Escriba su usuario</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="clave">Contraseña</label>
+        <div class="con-boton">
+          <input id="clave" class="control" formControlName="clave" [type]="verClave() ? 'text' : 'password'" autocomplete="current-password" />
+          <button type="button" class="boton boton-fantasma boton-icono" (click)="verClave.set(!verClave())" [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'" [attr.aria-pressed]="verClave()">
+            <app-icono [nombre]="verClave() ? 'ojoNo' : 'ojo'" />
+          </button>
+        </div>
+        @if (form.controls.clave.touched && form.controls.clave.invalid) {
+          <span class="error-campo">Escriba su contraseña</span>
+        }
+      </div>
+
+      @if (error()) {
+        <div class="aviso aviso-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</div>
+      }
+
+      <button type="submit" class="boton boton-primario boton-bloque" [disabled]="enviando()">
+        @if (enviando()) {
+          <span class="cargando" aria-hidden="true"></span> Ingresando…
+        } @else {
+          Ingresar
+        }
+      </button>
+    </form>
+
+    <p class="pie">
+      <app-icono nombre="escudo" [tamano]="16" />
+      Acceso solo para personal autorizado. Las acciones quedan registradas.
+    </p>
+  </section>
+  @if (identidad.identidad().piePagina) {
+    <p class="pie-entidad">{{ identidad.identidad().piePagina }}</p>
+  }
+</main>

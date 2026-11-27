@@ -1,0 +1,237 @@
+<div class="pagina">
+  <header class="pagina-encabezado">
+    <div>
+      <h1>Analítica</h1>
+      <p class="tenue">Generación de residuos por la fecha de cada pesada. No incluye registros anulados ni de prueba.</p>
+    </div>
+    <button type="button" class="boton no-imprimir" (click)="imprimir()"><app-icono nombre="reportes" /> Imprimir</button>
+  </header>
+
+  <app-filtros-analitica class="no-imprimir" />
+
+  @if (error()) {
+    <div class="aviso aviso-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</div>
+  }
+
+  @if (datos(); as d) {
+    <p class="periodo tenue pequeno" aria-live="polite">
+      {{ d.periodo.desde | date: 'd MMM y' }} – {{ d.periodo.hasta | date: 'd MMM y' }} · {{ d.periodo.dias }} día(s)
+      @if (cargando()) {
+        <span class="cargando" aria-hidden="true"></span>
+      }
+    </p>
+
+    <!-- Indicadores -->
+    <section class="kpis" aria-label="Indicadores">
+      @let k = d.kpis;
+      @let c = d.comparativo;
+      <article class="tarjeta kpi destacado">
+        <span class="etiqueta-kpi">Total generado</span>
+        <strong class="valor">{{ fmt(k.totalKg) }} <small>kg</small></strong>
+        @if (delta(c.variacionTotalPct, false); as v) {
+          <span class="delta" [class.bueno]="v.bueno === true" [class.malo]="v.bueno === false">
+            <app-icono [nombre]="v.igual ? 'puntos' : 'flecha'" [tamano]="14" [class.sube]="v.sube" [class.baja]="!v.sube && !v.igual" />
+            {{ v.texto }} vs periodo anterior
+          </span>
+        } @else {
+          <span class="delta">Sin datos del periodo anterior</span>
+        }
+      </article>
+      <article class="tarjeta kpi destacado">
+        <span class="etiqueta-kpi">Aprovechamiento</span>
+        <strong class="valor">{{ k.porcentajeAprovechamiento | number: '1.0-1' }} <small>%</small></strong>
+        @if (delta(c.diferenciaAprovechamientoPts, true, 'pts'); as v) {
+          <span class="delta" [class.bueno]="v.bueno === true" [class.malo]="v.bueno === false">
+            <app-icono [nombre]="v.igual ? 'puntos' : 'flecha'" [tamano]="14" [class.sube]="v.sube" [class.baja]="!v.sube && !v.igual" />
+            {{ v.texto }} vs periodo anterior
+          </span>
+        } @else {
+          <span class="delta">{{ fmt(k.aprovechableKg) }} kg aprovechables</span>
+        }
+      </article>
+      <article class="tarjeta kpi">
+        <span class="etiqueta-kpi">Registros</span>
+        <strong class="valor">{{ k.registros | number }}</strong>
+        @if (delta(c.variacionRegistrosPct, true); as v) {
+          <span class="delta">{{ v.texto }} vs periodo anterior</span>
+        }
+      </article>
+      <article class="tarjeta kpi">
+        <span class="etiqueta-kpi">Promedio diario</span>
+        <strong class="valor">{{ fmt(k.promedioDiarioKg) }} <small>kg</small></strong>
+        <span class="delta">{{ fmt(k.promedioPorRegistroKg) }} kg por registro</span>
+      </article>
+    </section>
+
+    <!-- Composición -->
+    <section class="tarjeta" aria-labelledby="t-comp">
+      <div class="cabecera-tarjeta">
+        <h2 id="t-comp">Composición</h2>
+      </div>
+      @if (composicion().length) {
+        <div class="segmentos" role="img" [attr.aria-label]="'Composición: ' + composicion().map((s) => nombreTipo[s.tipo] + ' ' + s.pct + ' %').join(', ')">
+          @for (s of composicion(); track s.tipo) {
+            <span class="segmento" [class]="'segmento ' + s.tipo" [style.flex-grow]="s.kg"></span>
+          }
+        </div>
+        <ul class="leyenda" role="list">
+          @for (s of composicion(); track s.tipo) {
+            <li>
+              <span class="muestra" [class]="'muestra ' + s.tipo"></span>
+              <span>{{ nombreTipo[s.tipo] }}</span>
+              <strong>{{ fmt(s.kg) }} kg</strong>
+              <span class="tenue">{{ s.pct | number: '1.0-1' }} %</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="vacio">No hay pesadas en este periodo.</p>
+      }
+    </section>
+
+    <!-- Evolución -->
+    <section class="tarjeta" aria-labelledby="t-evo">
+      <div class="cabecera-tarjeta">
+        <h2 id="t-evo">Evolución</h2>
+        <div class="segmentado no-imprimir" role="group" aria-label="Agrupar por">
+          @for (a of [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']]; track a[0]) {
+            <button type="button" [attr.aria-pressed]="d.periodo.agrupacion === a[0]" (click)="agrupacion.set($any(a[0]))">{{ a[1] }}</button>
+          }
+        </div>
+        <button type="button" class="boton boton-pequeno boton-fantasma no-imprimir" (click)="alternarTabla('evo')" [attr.aria-pressed]="!!tablas()['evo']">{{ tablas()['evo'] ? 'Ver gráfica' : 'Ver tabla' }}</button>
+      </div>
+      @if (tablas()['evo']) {
+        <div class="tabla-desplazable">
+          <table class="tabla">
+            <thead>
+              <tr><th>Periodo</th><th class="der">No aprovechables</th><th class="der">Aprovechables</th>@if (hayPeligrosos()) {<th class="der">Peligrosos</th>}<th class="der">Total kg</th><th class="der">Registros</th></tr>
+            </thead>
+            <tbody>
+              @for (s of d.serie; track s.periodo) {
+                <tr><td>{{ etiqueta(s.periodo) }}</td><td class="der">{{ fmt(s.noAprovechable) }}</td><td class="der">{{ fmt(s.aprovechable) }}</td>@if (hayPeligrosos()) {<td class="der">{{ fmt(s.peligroso) }}</td>}<td class="der"><strong>{{ fmt(s.total) }}</strong></td><td class="der">{{ s.registros }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-grafica [configuracion]="evolucion()" [alto]="300" descripcion="Kilogramos por periodo, apilados por tipo de residuo" />
+      }
+    </section>
+
+    <!-- Rankings -->
+    <div class="rejilla-graficas">
+      <section class="tarjeta" aria-labelledby="t-clas">
+        <div class="cabecera-tarjeta">
+          <h2 id="t-clas">Por clasificación</h2>
+          <button type="button" class="boton boton-pequeno boton-fantasma no-imprimir" (click)="alternarTabla('clas')">{{ tablas()['clas'] ? 'Ver gráfica' : 'Ver tabla' }}</button>
+        </div>
+        @if (tablas()['clas']) {
+          <table class="tabla">
+            <thead><tr><th>Clasificación</th><th>Tipo</th><th class="der">Kg</th><th class="der">Registros</th></tr></thead>
+            <tbody>
+              @for (f of d.porClasificacion; track f.id) {
+                <tr><td>{{ f.nombre }}</td><td><span class="muestra" [class]="'muestra ' + f.tipo"></span> {{ nombreTipo[f.tipo] }}</td><td class="der">{{ fmt(f.kg) }}</td><td class="der">{{ f.registros }}</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else if (d.porClasificacion.length) {
+          <app-grafica [configuracion]="graficaClasificacion()" [alto]="altoBarras(d.porClasificacion.length)" descripcion="Kilogramos por clasificación de residuos" />
+          <ul class="leyenda compacta" role="list">
+            @for (t of tiposLeyenda(); track t) {
+              <li><span class="muestra" [class]="'muestra ' + t"></span> {{ nombreTipo[t] }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="vacio">Sin datos.</p>
+        }
+      </section>
+
+      <section class="tarjeta" aria-labelledby="t-rec">
+        <div class="cabecera-tarjeta">
+          <h2 id="t-rec">Por color / recipiente</h2>
+          <button type="button" class="boton boton-pequeno boton-fantasma no-imprimir" (click)="alternarTabla('rec')">{{ tablas()['rec'] ? 'Ver gráfica' : 'Ver tabla' }}</button>
+        </div>
+        @if (tablas()['rec']) {
+          <table class="tabla">
+            <thead><tr><th>Recipiente</th><th class="der">Kg</th></tr></thead>
+            <tbody>
+              @for (f of d.porRecipiente; track f.id) {
+                <tr><td>{{ f.nombre }}</td><td class="der">{{ fmt(f.kg) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else if (d.porRecipiente.length) {
+          <app-grafica [configuracion]="graficaRecipiente()" [alto]="altoBarras(d.porRecipiente.length)" descripcion="Kilogramos por color o recipiente" />
+        } @else {
+          <p class="vacio">Sin datos.</p>
+        }
+      </section>
+
+      <section class="tarjeta" aria-labelledby="t-sede">
+        <div class="cabecera-tarjeta">
+          <h2 id="t-sede">Ranking de sedes / áreas</h2>
+          <button type="button" class="boton boton-pequeno boton-fantasma no-imprimir" (click)="alternarTabla('sede')">{{ tablas()['sede'] ? 'Ver gráfica' : 'Ver tabla' }}</button>
+        </div>
+        @if (tablas()['sede']) {
+          <table class="tabla">
+            <thead><tr><th>#</th><th>Sede / área</th><th class="der">Kg</th><th class="der">% aprov.</th><th class="der">Registros</th></tr></thead>
+            <tbody>
+              @for (f of d.porSede; track f.nombre; let i = $index) {
+                <tr><td>{{ i + 1 }}</td><td>{{ f.nombre }}</td><td class="der">{{ fmt(f.kg) }}</td><td class="der">{{ f.porcentajeAprovechamiento | number: '1.0-1' }} %</td><td class="der">{{ f.registros }}</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else if (d.porSede.length) {
+          <app-grafica [configuracion]="graficaSede()" [alto]="altoBarras(d.porSede.slice(0, 10).length)" descripcion="Kilogramos por sede o área" />
+        } @else {
+          <p class="vacio">Sin datos.</p>
+        }
+      </section>
+
+      <section class="tarjeta" aria-labelledby="t-resp">
+        <div class="cabecera-tarjeta">
+          <h2 id="t-resp">Ranking de responsables</h2>
+          <button type="button" class="boton boton-pequeno boton-fantasma no-imprimir" (click)="alternarTabla('resp')">{{ tablas()['resp'] ? 'Ver gráfica' : 'Ver tabla' }}</button>
+        </div>
+        @if (tablas()['resp']) {
+          <table class="tabla">
+            <thead><tr><th>#</th><th>Responsable</th><th class="der">Kg</th><th class="der">% aprov.</th><th class="der">Registros</th></tr></thead>
+            <tbody>
+              @for (f of d.porResponsable; track f.id; let i = $index) {
+                <tr><td>{{ i + 1 }}</td><td>{{ f.nombre }}</td><td class="der">{{ fmt(f.kg) }}</td><td class="der">{{ f.porcentajeAprovechamiento | number: '1.0-1' }} %</td><td class="der">{{ f.registros }}</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else if (d.porResponsable.length) {
+          <app-grafica [configuracion]="graficaResponsable()" [alto]="altoBarras(d.porResponsable.slice(0, 10).length)" descripcion="Kilogramos por responsable" />
+        } @else {
+          <p class="vacio">Sin datos.</p>
+        }
+      </section>
+    </div>
+
+    <!-- Comparativo anual -->
+    <section class="tarjeta" aria-labelledby="t-anual">
+      <div class="cabecera-tarjeta">
+        <h2 id="t-anual">{{ d.anual.anio }} frente a {{ d.anual.anio - 1 }}</h2>
+        <button type="button" class="boton boton-pequeno boton-fantasma no-imprimir" (click)="alternarTabla('anual')">{{ tablas()['anual'] ? 'Ver gráfica' : 'Ver tabla' }}</button>
+      </div>
+      <p class="tenue pequeno subtitulo">Kilogramos por mes, con los mismos filtros de sede, clasificación, recipiente y responsable.</p>
+      @if (tablas()['anual']) {
+        <div class="tabla-desplazable">
+          <table class="tabla">
+            <thead><tr><th>Año</th>@for (m of meses; track m) {<th class="der">{{ m }}</th>}</tr></thead>
+            <tbody>
+              <tr><td><strong>{{ d.anual.anio }}</strong></td>@for (v of d.anual.actual; track $index) {<td class="der">{{ v === null ? '–' : fmt(v) }}</td>}</tr>
+              <tr><td>{{ d.anual.anio - 1 }}</td>@for (v of d.anual.anterior; track $index) {<td class="der">{{ fmt(v) }}</td>}</tr>
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-grafica [configuracion]="graficaAnual()" [alto]="260" [descripcion]="'Kilogramos por mes de ' + d.anual.anio + ' comparados con ' + (d.anual.anio - 1)" />
+      }
+    </section>
+  } @else if (cargando()) {
+    <p class="vacio"><span class="cargando" aria-hidden="true"></span> Calculando indicadores…</p>
+  }
+</div>

@@ -1,0 +1,27 @@
+{
+  "name": "control-recoleccion-materiales",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Control de Recolección de Materiales: registro, evidencia y análisis de residuos (Clínica CEDES).",
+  "scripts": {
+    "instalar": "npm --prefix api ci && npm --prefix web ci",
+    "bd": "docker compose up -d",
+    "bd:detener": "docker compose stop",
+    "seed": "npm --prefix api run build && npm --prefix api run seed",
+    "dev:api": "npm --prefix api run start:dev",
+    "dev:web": "npm --prefix web start",
+    "build": "npm --prefix web run build && npm --prefix api run build",
+    "start": "node api/dist/main.js",
+    "test": "npm --prefix api run test:e2e",
+    "servicio:instalar": "npm run build && node scripts/servicio.cjs instalar",
+    "servicio:quitar": "node scripts/servicio.cjs quitar",
+    "servicio:reiniciar": "node scripts/servicio.cjs reiniciar",
+    "respaldo": "pwsh -NoProfile -File scripts/respaldo.ps1",
+    "respaldo:programar": "pwsh -NoProfile -File scripts/instalar-tarea-respaldo.ps1",
+    "https:certificado": "pwsh -NoProfile -File scripts/certificado-local.ps1",
+    "empaquetar:cpanel": "pwsh -NoProfile -File scripts/empaquetar-cpanel.ps1"
+  },
+  "devDependencies": {
+    "node-windows": "^1.0.0-beta.8"
+  }
+}

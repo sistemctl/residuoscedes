@@ -1,0 +1,267 @@
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: fit-content;
+  font-weight: 600;
+  text-decoration: none;
+}
+.girar {
+  display: inline-flex;
+  transform: rotate(180deg);
+}
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.titulo h1 {
+  margin: 0;
+  font-size: clamp(1.1rem, 1rem + 0.8vw, 1.5rem);
+}
+.oracion::first-letter {
+  text-transform: uppercase;
+}
+.titulo p {
+  margin: 0;
+}
+.numero {
+  display: grid;
+  justify-items: center;
+  padding: 0.4rem 0.9rem;
+  border: 2px solid var(--acento);
+  border-radius: var(--radio);
+  color: var(--acento);
+  background: var(--acento-suave);
+  line-height: 1.1;
+}
+.numero span {
+  font-size: 0.6rem;
+  font-weight: 800;
+}
+.numero strong {
+  font-size: 1.6rem;
+}
+.numero.anulado strong {
+  text-decoration: line-through;
+}
+
+.datos {
+  display: grid;
+  gap: 0.75rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  margin: 0 0 1.25rem;
+}
+.datos dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--texto-tenue);
+}
+.datos dd {
+  margin: 0.15rem 0 0;
+  font-weight: 600;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.tabla-talonario {
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+.fila {
+  display: grid;
+  grid-template-columns: 2fr 1.3fr 0.9fr 0.9fr;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem 0.9rem;
+  border-top: 1px solid var(--linea);
+}
+.fila:nth-child(odd):not(.cab):not(.total) {
+  background: color-mix(in srgb, var(--linea) 35%, transparent);
+}
+.fila.cab {
+  border-top: 0;
+  background: var(--principal);
+  color: var(--sobre-principal);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fila.total {
+  font-weight: 800;
+  color: var(--principal-fuerte);
+  background: var(--principal-suave);
+}
+.clasif {
+  font-weight: 700;
+}
+.peso {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+.der {
+  text-align: right;
+}
+@media (max-width: 560px) {
+  .fila {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'c p' 'r f';
+    row-gap: 0.35rem;
+  }
+  .fila > :nth-child(1) {
+    grid-area: c;
+  }
+  .fila > :nth-child(2) {
+    grid-area: r;
+  }
+  .fila > :nth-child(3) {
+    grid-area: f;
+    text-align: right;
+    color: var(--texto-suave);
+  }
+  .fila > :nth-child(4) {
+    grid-area: p;
+  }
+  .fila.cab > :nth-child(2),
+  .fila.cab > :nth-child(3) {
+    display: none;
+  }
+}
+
+.indicadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.9rem;
+  font-size: 0.92rem;
+  color: var(--texto-suave);
+}
+.indicadores strong {
+  color: var(--texto);
+}
+.aprov strong {
+  color: var(--principal-fuerte);
+}
+.obs {
+  margin-top: 1rem;
+}
+.obs p {
+  margin: 0.2rem 0 0;
+  white-space: pre-wrap;
+}
+
+.tarjeta h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.galeria {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}
+.galeria button {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio);
+  overflow: hidden;
+  cursor: zoom-in;
+  background: var(--linea);
+}
+.galeria app-imagen-api {
+  width: 100%;
+  height: 100%;
+}
+
+.firmas {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+.firmas figure {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+  text-align: center;
+}
+.firma {
+  height: 110px;
+  padding: 0.5rem;
+  border-radius: var(--radio);
+  background: #fff;
+  border-bottom: 2px solid #1e293b;
+}
+.firma app-imagen-api {
+  height: 100%;
+}
+.firmas figcaption {
+  display: grid;
+  font-size: 0.92rem;
+}
+.firmas figcaption strong {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.integridad {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  font-size: 0.82rem;
+  color: var(--exito);
+}
+.integridad.alterado {
+  color: var(--error);
+}
+.integridad code {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  color: var(--texto-tenue);
+  overflow-wrap: anywhere;
+}
+
+/* Visor de fotos */
+dialog.dialogo-foto {
+  width: min(1000px, calc(100vw - 16px));
+  height: min(86dvh, 900px);
+  background: rgba(8, 16, 12, 0.92);
+  border: 0;
+}
+.visor {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.visor app-imagen-api {
+  min-height: 0;
+}
+.controles-visor {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  color: #fff;
+}
+dialog.dialogo-ancho {
+  width: min(980px, calc(100vw - 16px));
+}
+.peligro {
+  background: var(--error);
+}

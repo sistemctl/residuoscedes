@@ -1,0 +1,287 @@
+<div class="pagina">
+  @if (resultado(); as r) {
+    <!-- ======================= Registro guardado ======================= -->
+    <section class="tarjeta exito" aria-live="polite">
+      <span class="sello"><app-icono nombre="check" [tamano]="40" /></span>
+      <p class="tenue">Registro guardado</p>
+      <h1>Registro N° {{ r.numero }}</h1>
+      <p>
+        {{ r.detalles.length }} material(es) · <strong>{{ fmtKg(r.totales.totalKg) }} kg</strong> · {{ r.fotos.length }} foto(s)
+      </p>
+      <div class="acciones centro">
+        <button type="button" class="boton boton-primario" (click)="descargarPdf(false)"><app-icono nombre="reportes" /> Descargar PDF</button>
+        @if (r.fotos.length) {
+          <button type="button" class="boton" (click)="descargarPdf(true)"><app-icono nombre="identidad" /> PDF con fotos</button>
+        }
+      </div>
+      <div class="acciones centro">
+        <a class="boton boton-fantasma" [routerLink]="['/registros', r.id]"><app-icono nombre="registros" /> Ver registro</a>
+        <button type="button" class="boton boton-fantasma" (click)="otro()"><app-icono nombre="nueva" /> Nuevo registro</button>
+      </div>
+    </section>
+  } @else if (pendiente(); as p) {
+    <!-- =============== Guardado en el dispositivo (sin conexión) =============== -->
+    <section class="tarjeta exito" aria-live="polite">
+      <span class="sello sello-pendiente"><app-icono nombre="pendientes" [tamano]="40" /></span>
+      <p class="tenue">Guardado en este dispositivo</p>
+      <h1>N° provisional {{ p.registro.numeroProvisional }}</h1>
+      <p>{{ p.motivo }} Se enviará automáticamente cuando vuelva la conexión y el servidor le asignará el Registro N° oficial.</p>
+      <p class="pequeno tenue">{{ p.registro.resumen.lineas }} material(es) · <strong>{{ fmtKg(p.registro.resumen.totalKg) }} kg</strong> · {{ p.registro.resumen.fotos }} foto(s)</p>
+      <div class="aviso aviso-alerta pequeno"><app-icono nombre="alerta" /> No borre los datos del navegador ni desinstale la app hasta que se envíe.</div>
+      <div class="acciones centro">
+        <a class="boton boton-primario" routerLink="/pendientes"><app-icono nombre="pendientes" /> Ver pendientes de envío</a>
+        <button type="button" class="boton" (click)="otro()"><app-icono nombre="nueva" /> Nuevo registro</button>
+      </div>
+    </section>
+  } @else {
+    @if (!conexion.enLinea()) {
+      <div class="aviso aviso-alerta" role="status">
+        <app-icono nombre="pendientes" />
+        <span><strong>Sin conexión.</strong> Puede diligenciar el registro: se guardará en este dispositivo y se enviará solo cuando vuelva la señal.</span>
+      </div>
+    }
+    <header class="pagina-encabezado">
+      <div>
+        <h1>Nueva recolección</h1>
+        <p class="tenue">Registro de peso de residuos · {{ fechaRegistro() | date: "d 'de' MMMM, h:mm a" }}</p>
+      </div>
+    </header>
+
+    <!-- Indicador de pasos -->
+    <nav class="pasos" aria-label="Pasos del registro">
+      <ol>
+        @for (p of pasos; track p.titulo; let i = $index) {
+          <li>
+            <button type="button" [class.actual]="paso() === i" [class.hecho]="paso() > i" (click)="irA(i)" [attr.aria-current]="paso() === i ? 'step' : null">
+              <span class="circulo">
+                @if (paso() > i) {
+                  <app-icono nombre="check" [tamano]="16" />
+                } @else {
+                  {{ i + 1 }}
+                }
+              </span>
+              <span class="titulo-paso">{{ p.titulo }}</span>
+            </button>
+          </li>
+        }
+      </ol>
+    </nav>
+
+    <!-- Paso 1: lugar (los pasos se ocultan, no se destruyen: así no se pierde la firma ni las fotos) -->
+    <section class="tarjeta paso" [hidden]="paso() !== 0" aria-labelledby="p1">
+      <h2 id="p1">1. Lugar de generación</h2>
+      <div class="rejilla-form">
+        <div class="campo">
+          <label for="sede">Sede / área</label>
+          <select id="sede" class="control" (change)="sedeId.set(+$any($event.target).value || null)">
+            <option value="" [selected]="!sedeId()">Sin especificar</option>
+            @for (s of catalogos.sedes(); track s.id) {
+              <option [value]="s.id" [selected]="s.id === sedeId()">{{ s.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <span class="etiqueta">Responsable del registro</span>
+          <div class="responsable">
+            <app-icono nombre="cuenta" />
+            <span>
+              <strong>{{ sesion.usuario()?.nombre }}</strong><br />
+              <span class="tenue pequeno">{{ sesion.usuario()?.cargo?.nombre ?? 'Sin cargo' }} · asignado automáticamente</span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="campo">
+        <span class="etiqueta">Ubicación <span class="tenue">(opcional)</span></span>
+        @if (ubicacion(); as u) {
+          <div class="aviso aviso-exito">
+            <app-icono nombre="check" /> {{ u.latitud.toFixed(5) }}, {{ u.longitud.toFixed(5) }} (± {{ u.precisionM }} m)
+            <button type="button" class="boton boton-pequeno boton-fantasma derecha" (click)="ubicacion.set(null)">Quitar</button>
+          </div>
+        } @else if (puedeUbicar) {
+          <button type="button" class="boton" (click)="ubicar()" [disabled]="ubicando()">
+            @if (ubicando()) {
+              <span class="cargando" aria-hidden="true"></span> Obteniendo ubicación…
+            } @else {
+              <app-icono nombre="inicio" /> Agregar mi ubicación
+            }
+          </button>
+        } @else {
+          <p class="ayuda">La ubicación solo está disponible cuando la app se abre por HTTPS o en este mismo equipo.</p>
+        }
+        @if (ubicacionError()) {
+          <span class="error-campo">{{ ubicacionError() }}</span>
+        }
+      </div>
+      <div class="campo">
+        <label for="obs">Observaciones <span class="tenue">(opcional)</span></label>
+        <textarea id="obs" class="control" rows="3" maxlength="2000" [value]="observaciones()" (input)="observaciones.set($any($event.target).value)" placeholder="Ej. Recolección en el área de urgencias"></textarea>
+      </div>
+    </section>
+
+    <!-- Paso 2: materiales -->
+    <section class="tarjeta paso" [hidden]="paso() !== 1" aria-labelledby="p2">
+      <h2 id="p2">2. Materiales y peso</h2>
+      <p class="tenue">Una línea por cada pesada, como en el talonario. Puede agregar o quitar líneas.</p>
+      <app-editor-lineas [(lineas)]="lineas" [mostrarErrores]="mostrarErrores()" />
+      @if (totales().total > 0) {
+        <p class="resumen-kg">
+          Aprovechables: <strong>{{ fmtKg(totales().aprovechable) }} kg</strong> ({{ totales().porcentaje | number: '1.0-1' }} % de aprovechamiento)
+        </p>
+      }
+    </section>
+
+    <!-- Paso 3: fotos -->
+    <section class="tarjeta paso" [hidden]="paso() !== 2" aria-labelledby="p3">
+      <h2 id="p3">3. Fotos de evidencia</h2>
+      <p class="tenue">Opcional. Hasta {{ maxFotos() }} fotos. Se reducen en el celular antes de enviarlas para ahorrar datos.</p>
+      <div class="botones-foto">
+        <label class="boton boton-primario" [class.desactivado]="fotos().length >= maxFotos()">
+          <app-icono nombre="identidad" /> Tomar foto
+          <input type="file" accept="image/*" capture="environment" multiple class="oculto-visual" (change)="agregarFotos($event)" [disabled]="fotos().length >= maxFotos()" />
+        </label>
+        <label class="boton" [class.desactivado]="fotos().length >= maxFotos()">
+          <app-icono nombre="subir" /> Elegir de la galería
+          <input type="file" accept="image/*" multiple class="oculto-visual" (change)="agregarFotos($event)" [disabled]="fotos().length >= maxFotos()" />
+        </label>
+        <span class="chip chip-neutro">{{ fotos().length }} / {{ maxFotos() }}</span>
+        @if (procesandoFotos()) {
+          <span class="tenue pequeno"><span class="cargando" aria-hidden="true"></span> Preparando fotos…</span>
+        }
+      </div>
+      @if (fotos().length) {
+        <ul class="galeria" role="list">
+          @for (f of fotos(); track f.id; let i = $index) {
+            <li>
+              <img [src]="f.url" [alt]="'Foto ' + (i + 1)" />
+              <button type="button" class="quitar-foto" (click)="quitarFoto(f.id)" [attr.aria-label]="'Quitar foto ' + (i + 1)"><app-icono nombre="cerrar" [tamano]="18" /></button>
+              <span class="num-foto">{{ i + 1 }}</span>
+            </li>
+          }
+        </ul>
+        <p class="ayuda">Total a enviar: {{ tamanoFotos() }} MB</p>
+      } @else {
+        <div class="vacio-fotos">
+          <app-icono nombre="identidad" [tamano]="36" />
+          <span>Aún no hay fotos</span>
+        </div>
+      }
+    </section>
+
+    <!-- Paso 4: firmas -->
+    <section class="tarjeta paso" [hidden]="paso() !== 3" aria-labelledby="p4">
+      <h2 id="p4">4. Firma del responsable</h2>
+      <div class="segmentado" role="group" aria-label="Cómo firmar">
+        <button type="button" [attr.aria-pressed]="modoFirma() === 'registrada'" (click)="modoFirma.set('registrada')" [disabled]="!sesion.usuario()?.tieneFirma">Usar mi firma registrada</button>
+        <button type="button" [attr.aria-pressed]="modoFirma() === 'nueva'" (click)="modoFirma.set('nueva')">Firmar ahora</button>
+      </div>
+      @if (!sesion.usuario()?.tieneFirma) {
+        <p class="ayuda">Aún no tiene firma registrada. Firme ahora y márquela para guardarla y reutilizarla.</p>
+      }
+      <div [hidden]="modoFirma() !== 'registrada'">
+        @if (sesion.usuario()?.tieneFirma) {
+          <div class="firma-guardada">
+            <app-imagen-api src="/api/mi-cuenta/firma" alt="Mi firma registrada" ajuste="contain" [copiaLocal]="'privado:firma-' + sesion.usuario()?.id" />
+          </div>
+        }
+      </div>
+      <div [hidden]="modoFirma() !== 'nueva'" class="bloque-firma">
+        <app-firma-pad #padResponsable etiqueta="Firma de {{ sesion.usuario()?.nombre }}" (cambio)="hayFirmaNueva.set($event)" />
+        @if (mostrarErrores() && modoFirma() === 'nueva' && !hayFirmaNueva()) {
+          <span class="error-campo">Falta la firma del responsable</span>
+        }
+        <label class="interruptor"><input type="checkbox" [checked]="guardarComoMiFirma()" (change)="guardarComoMiFirma.set(!guardarComoMiFirma())" /> Guardar como mi firma para próximos registros</label>
+      </div>
+      <p class="pequeno tenue">Nombre y cargo en el pie: <strong>{{ sesion.usuario()?.nombre }}</strong> — {{ sesion.usuario()?.cargo?.nombre ?? 'sin cargo' }}</p>
+
+      <hr />
+      <label class="interruptor">
+        <input type="checkbox" [checked]="conReceptor()" (change)="conReceptor.set(!conReceptor())" />
+        <span><strong>Firma de quien recibe el material</strong> <span class="tenue">(opcional: operador o gestor externo)</span></span>
+      </label>
+      <div [hidden]="!conReceptor()" class="bloque-firma">
+        <div class="rejilla-form">
+          <div class="campo">
+            <label for="rec-nombre">Nombre de quien recibe</label>
+            <input id="rec-nombre" class="control" [value]="receptor().nombre" (input)="cambiarReceptor('nombre', $any($event.target).value)" maxlength="120" />
+            @if (mostrarErrores() && conReceptor() && receptor().nombre.trim().length < 3) {
+              <span class="error-campo">Escriba el nombre</span>
+            }
+          </div>
+          <div class="campo">
+            <label for="rec-doc">Documento</label>
+            <input id="rec-doc" class="control" inputmode="numeric" [value]="receptor().documento" (input)="cambiarReceptor('documento', $any($event.target).value)" maxlength="20" />
+          </div>
+          <div class="campo">
+            <label for="rec-ent">Empresa / gestor</label>
+            <input id="rec-ent" class="control" [value]="receptor().entidad" (input)="cambiarReceptor('entidad', $any($event.target).value)" maxlength="120" />
+          </div>
+        </div>
+        <app-firma-pad #padReceptor etiqueta="Firma de quien recibe" (cambio)="hayFirmaReceptor.set($event)" />
+      </div>
+    </section>
+
+    <!-- Paso 5: confirmar -->
+    <section class="tarjeta paso" [hidden]="paso() !== 4" aria-labelledby="p5">
+      <h2 id="p5">5. Confirmar</h2>
+      <dl class="resumen">
+        <dt>Responsable</dt>
+        <dd>{{ sesion.usuario()?.nombre }} · {{ sesion.usuario()?.cargo?.nombre ?? 'Sin cargo' }}</dd>
+        <dt>Sede / área</dt>
+        <dd>{{ catalogos.sedes().find((s) => s.id === sedeId())?.nombre ?? 'Sin especificar' }}</dd>
+        <dt>Fotos</dt>
+        <dd>{{ fotos().length }}</dd>
+        <dt>Firma</dt>
+        <dd>{{ modoFirma() === 'registrada' ? 'Firma registrada' : 'Firmado ahora' }}{{ conReceptor() ? ' · Recibe: ' + receptor().nombre + (hayFirmaReceptor() ? '' : ' (sin firma)') : '' }}</dd>
+        @if (ubicacion()) {
+          <dt>Ubicación</dt>
+          <dd>Registrada</dd>
+        }
+      </dl>
+      <div class="tabla-resumen" role="table" aria-label="Materiales">
+        <div class="fila-resumen encabezado" role="row">
+          <span role="columnheader">Clasificación</span><span role="columnheader">Recipiente</span><span role="columnheader">Fecha</span><span role="columnheader" class="der">Peso kg</span>
+        </div>
+        @for (l of lineas(); track l.clave) {
+          <div class="fila-resumen" role="row">
+            <span role="cell">{{ catalogos.clasificacion(l.clasificacionId)?.nombre }}</span>
+            <span role="cell">
+              @if (catalogos.recipiente(l.recipienteId); as r) {
+                <app-etiqueta-recipiente [nombre]="r.nombre" [fondo]="r.colorFondo" [borde]="r.colorBorde" />
+              }
+            </span>
+            <span role="cell">{{ l.fechaPesada.split('-').reverse().join('/') }}</span>
+            <span role="cell" class="der"><strong>{{ fmtKg(leerPeso(l.peso) ?? 0) }}</strong></span>
+          </div>
+        }
+        <div class="fila-resumen total" role="row">
+          <span role="cell">Total</span><span role="cell"></span><span role="cell"></span><span role="cell" class="der">{{ fmtKg(totales().total) }}</span>
+        </div>
+      </div>
+      @if (esAdmin()) {
+        <label class="interruptor"><input type="checkbox" [checked]="esPrueba()" (change)="esPrueba.set(!esPrueba())" /> Marcar como registro de prueba (no cuenta en analítica)</label>
+      }
+      @if (errorEnvio()) {
+        <div class="aviso aviso-error" role="alert"><app-icono nombre="alerta" /> {{ errorEnvio() }}</div>
+      }
+      <p class="ayuda">El Registro N° oficial lo asigna el servidor al guardar{{ conexion.enLinea() ? '' : ' (sin conexión se guarda con un número provisional)' }}.</p>
+    </section>
+
+    <!-- Navegación entre pasos -->
+    <div class="navegacion-pasos vidrio">
+      <button type="button" class="boton" (click)="irA(paso() - 1)" [disabled]="paso() === 0 || enviando()"><span class="girar"><app-icono nombre="flecha" /></span> Anterior</button>
+      <span class="contador">Paso {{ paso() + 1 }} de {{ pasos.length }}</span>
+      @if (paso() < pasos.length - 1) {
+        <button type="button" class="boton boton-primario" (click)="siguiente()">Siguiente <app-icono nombre="flecha" /></button>
+      } @else {
+        <button type="button" class="boton boton-primario" (click)="guardar()" [disabled]="enviando()">
+          @if (enviando()) {
+            <span class="cargando" aria-hidden="true"></span> Guardando…
+          } @else {
+            <app-icono [nombre]="conexion.enLinea() ? 'check' : 'pendientes'" /> {{ conexion.enLinea() ? 'Guardar registro' : 'Guardar en el dispositivo' }}
+          }
+        </button>
+      }
+    </div>
+  }
+</div>

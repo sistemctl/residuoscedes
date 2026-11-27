@@ -1,0 +1,252 @@
+.tarjeta h2 {
+  margin-bottom: 1rem;
+}
+.titulo-seccion {
+  margin: 0.5rem 0 0.25rem;
+}
+.formulario {
+  display: grid;
+  gap: 1rem;
+}
+.ancho {
+  grid-column: 1 / -1;
+}
+.color {
+  display: flex;
+  gap: 0.5rem;
+}
+.color input[type='color'] {
+  width: var(--toque);
+  height: var(--toque);
+  padding: 4px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--vidrio-fuerte);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.color .control {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  text-transform: uppercase;
+}
+
+/* --------- Vista previa del talonario (siempre en papel blanco) --------- */
+.talonario {
+  color-scheme: light;
+  background: #fff;
+  color: #1e293b;
+  border: 2px solid color-mix(in srgb, var(--p) 80%, black);
+  border-radius: 14px;
+  padding: clamp(0.75rem, 0.5rem + 1vw, 1.25rem);
+  overflow-x: auto;
+  font-size: 0.8rem;
+}
+.tal-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid var(--a);
+}
+.tal-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.tal-titulos {
+  flex: 1 1 180px;
+  display: grid;
+  min-width: 0;
+}
+.tal-entidad {
+  color: color-mix(in srgb, var(--p) 80%, black);
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+.tal-subtitulo {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #334155;
+}
+.tal-formato {
+  margin-top: 0.2rem;
+  font-weight: 800;
+  font-size: clamp(0.8rem, 0.7rem + 0.5vw, 1.05rem);
+  color: var(--p);
+}
+.tal-derecha {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.tal-logo2 {
+  max-height: 44px;
+  max-width: 90px;
+  object-fit: contain;
+}
+.tal-numero {
+  display: grid;
+  text-align: center;
+  padding: 0.3rem 0.8rem;
+  border: 1.5px solid var(--a);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--a) 6%, white);
+  color: var(--a);
+}
+.tal-numero span {
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+.tal-numero strong {
+  font-size: 1.05rem;
+}
+.tal-codigo {
+  margin: 0.4rem 0 0;
+  font-size: 0.7rem;
+  color: #475569;
+}
+.tal-tabla,
+.tal-fila {
+  display: grid;
+  grid-template-columns: 2.1fr 1.3fr 1fr 0.9fr 1.5fr;
+  min-width: 560px;
+}
+.tal-tabla {
+  margin-top: 0.75rem;
+  background: var(--p);
+  color: var(--tp);
+  font-weight: 700;
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-radius: 4px 4px 0 0;
+}
+.tal-tabla span,
+.tal-fila span {
+  padding: 0.45rem 0.5rem;
+  border-right: 1px solid rgba(0, 0, 0, 0.08);
+}
+.tal-tabla span {
+  border-right-color: rgba(255, 255, 255, 0.25);
+  text-align: center;
+}
+.tal-fila {
+  border: 1px solid #cad4e1;
+  border-top: 0;
+  font-weight: 700;
+}
+.tal-fila:nth-child(even) {
+  background: #f8f9fb;
+}
+.tal-fila span:nth-child(2) {
+  text-align: center;
+}
+.tal-fila em {
+  font-style: normal;
+  font-size: 0.6rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+}
+.tal-bolsa {
+  background: #e2e8ef;
+  border: 1px solid #465469;
+  color: #334155;
+}
+.tal-carton {
+  background: #fdf2c6;
+  border: 1px solid #d87705;
+  color: #92400e;
+}
+.tal-pie {
+  margin: 0.6rem 0 0;
+  text-align: right;
+  font-size: 0.66rem;
+  color: #64748b;
+}
+
+/* ------------------------------- Logos ------------------------------- */
+.logos {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+}
+.logo-tarjeta {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+.logo-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.logo-cabecera h3 {
+  margin: 0;
+}
+.lienzo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 140px;
+  padding: 12px;
+  border-radius: var(--radio);
+  border: 1px solid var(--linea);
+  /* cuadrícula para ver transparencias */
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #eef1f4 25%, transparent 25%), linear-gradient(-45deg, #eef1f4 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eef1f4 75%), linear-gradient(-45deg, transparent 75%, #eef1f4 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+}
+.lienzo img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.lienzo.oscuro {
+  background: #0f1a14;
+}
+.uso {
+  margin: 0;
+}
+.logo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.logo-acciones label {
+  position: relative;
+}
+.logo-acciones label:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--principal) 70%, white);
+  outline-offset: 2px;
+}
+
+.previas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.previas figure {
+  margin: 0;
+  display: grid;
+  gap: 0.3rem;
+  text-align: center;
+}
+.interruptor {
+  align-items: flex-start;
+}
+.interruptor input {
+  margin-top: 2px;
+}

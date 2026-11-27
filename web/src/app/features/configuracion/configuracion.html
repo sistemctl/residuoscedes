@@ -1,0 +1,195 @@
+<div class="pagina">
+  <header class="pagina-encabezado">
+    <div>
+      <h1>Configuración</h1>
+      <p class="tenue">Ajuste listas y reglas sin modificar el programa. Los elementos usados no se borran: se desactivan para conservar el historial.</p>
+    </div>
+    <span class="chip"><app-icono nombre="escudo" [tamano]="14" /> Solo administrador</span>
+  </header>
+
+  <nav class="pestanas" aria-label="Secciones de configuración">
+    @for (p of pestanas; track p.id) {
+      <button type="button" [attr.aria-pressed]="pestana() === p.id" (click)="pestana.set(p.id)">{{ p.titulo }}</button>
+    }
+  </nav>
+
+  @if (error()) {
+    <div class="aviso aviso-error" role="alert"><app-icono nombre="alerta" /> {{ error() }} <button type="button" class="boton boton-pequeno derecha" (click)="cargar()">Reintentar</button></div>
+  }
+
+  @if (pestana() !== 'parametros') {
+    <section class="tarjeta">
+      <div class="cabecera">
+        <p class="tenue">{{ info().ayuda }}</p>
+        <button type="button" class="boton boton-primario" (click)="nuevo()"><app-icono nombre="mas" /> Agregar {{ info().singular }}</button>
+      </div>
+      @if (!datos()) {
+        <p class="vacio"><span class="cargando" aria-hidden="true"></span> Cargando…</p>
+      } @else if (!lista().length) {
+        <p class="vacio">Aún no hay elementos.</p>
+      } @else {
+        <ul class="lista" role="list">
+          @for (e of lista(); track e.id) {
+            <li class="fila" [class.inactivo]="!e.activo">
+              <div class="datos">
+                <strong>
+                  @if (pestana() === 'recipientes') {
+                    <app-etiqueta-recipiente [nombre]="e.nombre" [fondo]="e.colorFondo!" [borde]="e.colorBorde!" />
+                  } @else {
+                    {{ e.nombre }}
+                  }
+                </strong>
+                <span class="pequeno tenue">
+                  @if (pestana() === 'clasificaciones') {
+                    <span class="muestra" [class]="'muestra ' + e.tipo"></span> {{ nombreTipo[e.tipo!] }}
+                    @if (recipiente(e.recipienteDefectoId); as r) {
+                      · recipiente habitual: {{ r.nombre }}
+                    }
+                  }
+                  @if (e.descripcion) {
+                    {{ e.descripcion }}
+                  }
+                </span>
+              </div>
+              <div class="estado">
+                <span class="chip chip-neutro" [title]="pestana() === 'cargos' ? 'Usuarios con este cargo' : pestana() === 'sedes' ? 'Registros en esta sede' : 'Líneas registradas'">{{ e.usos }} uso(s)</span>
+                @if (!e.activo) {
+                  <span class="chip chip-error">Inactivo</span>
+                }
+              </div>
+              <div class="botones">
+                <button type="button" class="boton boton-pequeno boton-fantasma" (click)="editar(e)" [attr.aria-label]="'Editar ' + e.nombre"><app-icono nombre="editar" [tamano]="16" /> Editar</button>
+                <label class="interruptor" [title]="e.activo ? 'Desactivar' : 'Activar'">
+                  <input type="checkbox" [checked]="e.activo" (change)="alternarActivo(e)" [attr.aria-label]="(e.activo ? 'Desactivar ' : 'Activar ') + e.nombre" />
+                </label>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  } @else {
+    <section class="tarjeta parametros">
+      <div class="rejilla-form">
+        <div class="campo">
+          <label for="p-fotos">Máximo de fotos por registro</label>
+          <input id="p-fotos" class="control" type="number" min="0" max="30" [value]="parametros().maxFotos" (change)="cambiarParametro('maxFotos', +$any($event.target).value)" />
+          <span class="ayuda">0 a 30. Con 0 no se piden fotos.</span>
+        </div>
+        <div class="campo">
+          <label for="p-edicion">Plazo para editar o anular (minutos)</label>
+          <input id="p-edicion" class="control" type="number" min="0" max="10080" step="30" [value]="parametros().minutosEdicion" (change)="cambiarParametro('minutosEdicion', +$any($event.target).value)" />
+          <span class="ayuda">Quien creó el registro puede corregirlo durante {{ horasEdicion() }}. El administrador siempre puede.</span>
+        </div>
+      </div>
+      <div class="campo">
+        <span class="etiqueta">Líneas sugeridas en un registro nuevo</span>
+        <span class="ayuda">Como las filas impresas del talonario. Quien registra puede agregar o quitar líneas.</span>
+        <ol class="lineas">
+          @for (l of parametros().lineasPorDefecto; track $index; let i = $index) {
+            <li>
+              <span class="numero">{{ i + 1 }}</span>
+              <select class="control" (change)="cambiarLinea(i, 'clasificacionId', +$any($event.target).value)" [attr.aria-label]="'Clasificación de la línea ' + (i + 1)">
+                @for (c of clasificacionesActivas(); track c.id) {
+                  <option [value]="c.id" [selected]="c.id === l.clasificacionId">{{ c.nombre }}</option>
+                }
+              </select>
+              <select class="control" (change)="cambiarLinea(i, 'recipienteId', +$any($event.target).value)" [attr.aria-label]="'Recipiente de la línea ' + (i + 1)">
+                @for (r of recipientesActivos(); track r.id) {
+                  <option [value]="r.id" [selected]="r.id === l.recipienteId">{{ r.nombre }}</option>
+                }
+              </select>
+              <button type="button" class="boton boton-fantasma boton-icono" (click)="quitarLinea(i)" [attr.aria-label]="'Quitar línea ' + (i + 1)"><app-icono nombre="cerrar" [tamano]="18" /></button>
+            </li>
+          }
+        </ol>
+        <button type="button" class="boton boton-pequeno agregar" (click)="agregarLinea()" [disabled]="parametros().lineasPorDefecto.length >= 10"><app-icono nombre="mas" [tamano]="16" /> Agregar línea</button>
+      </div>
+      <div class="acciones">
+        <button type="button" class="boton boton-primario" (click)="guardarParametros()" [disabled]="guardando()">
+          @if (guardando()) {
+            <span class="cargando" aria-hidden="true"></span>
+          } @else {
+            <app-icono nombre="check" />
+          }
+          Guardar parámetros
+        </button>
+      </div>
+    </section>
+  }
+</div>
+
+<dialog #dialogo class="dialogo" aria-labelledby="t-elemento">
+  <form class="dialogo-cuerpo" (submit)="$event.preventDefault(); guardar()">
+    <h2 id="t-elemento">{{ editando() ? 'Editar' : 'Agregar' }} {{ info().singular }}</h2>
+    <div class="campo">
+      <label for="e-nombre">Nombre</label>
+      <input id="e-nombre" class="control" maxlength="120" [value]="borrador().nombre ?? ''" (input)="cambiar('nombre', $any($event.target).value)" />
+    </div>
+    @if (pestana() === 'clasificaciones') {
+      <fieldset class="tipos">
+        <legend class="etiqueta">Tipo de residuo (para la analítica)</legend>
+        @for (t of tipos; track t) {
+          <label class="opcion" [class.elegida]="borrador().tipo === t">
+            <input type="radio" name="tipo" [checked]="borrador().tipo === t" (change)="cambiar('tipo', t)" />
+            <span class="muestra" [class]="'muestra ' + t"></span> {{ nombreTipo[t] }}
+          </label>
+        }
+      </fieldset>
+      <div class="rejilla-form">
+        <div class="campo">
+          <label for="e-rec">Recipiente habitual</label>
+          <select id="e-rec" class="control" (change)="cambiar('recipienteDefectoId', +$any($event.target).value || null)">
+            <option value="" [selected]="!borrador().recipienteDefectoId">Ninguno</option>
+            @for (r of recipientesActivos(); track r.id) {
+              <option [value]="r.id" [selected]="r.id === borrador().recipienteDefectoId">{{ r.nombre }}</option>
+            }
+          </select>
+          <span class="ayuda">Se propone al elegir esta clasificación.</span>
+        </div>
+        <div class="campo">
+          <label for="e-orden">Orden</label>
+          <input id="e-orden" class="control" type="number" min="0" max="999" [value]="borrador().orden ?? 0" (input)="cambiar('orden', +$any($event.target).value)" />
+        </div>
+      </div>
+    }
+    @if (pestana() === 'recipientes') {
+      <div class="rejilla-form">
+        <div class="campo">
+          <label for="e-fondo">Color de fondo</label>
+          <div class="color">
+            <input type="color" [value]="borrador().colorFondo" (input)="cambiar('colorFondo', $any($event.target).value.toUpperCase())" aria-label="Elegir color de fondo" />
+            <input id="e-fondo" class="control" maxlength="7" [value]="borrador().colorFondo" (input)="cambiar('colorFondo', $any($event.target).value.toUpperCase())" />
+          </div>
+        </div>
+        <div class="campo">
+          <label for="e-borde">Color de borde y texto</label>
+          <div class="color">
+            <input type="color" [value]="borrador().colorBorde" (input)="cambiar('colorBorde', $any($event.target).value.toUpperCase())" aria-label="Elegir color de borde" />
+            <input id="e-borde" class="control" maxlength="7" [value]="borrador().colorBorde" (input)="cambiar('colorBorde', $any($event.target).value.toUpperCase())" />
+          </div>
+        </div>
+      </div>
+      <p class="previa">Vista previa: <app-etiqueta-recipiente [nombre]="borrador().nombre || 'Recipiente'" [fondo]="borrador().colorFondo!" [borde]="borrador().colorBorde!" /></p>
+    }
+    @if (pestana() === 'sedes' || pestana() === 'clasificaciones') {
+      <div class="campo">
+        <label for="e-desc">Descripción <span class="tenue">(opcional)</span></label>
+        <input id="e-desc" class="control" maxlength="255" [value]="borrador().descripcion ?? ''" (input)="cambiar('descripcion', $any($event.target).value)" />
+      </div>
+    }
+    <label class="interruptor"><input type="checkbox" [checked]="borrador().activo" (change)="cambiar('activo', !borrador().activo)" /> Activo (aparece en los formularios)</label>
+    @if (errorDialogo()) {
+      <div class="aviso aviso-error" role="alert"><app-icono nombre="alerta" /> {{ errorDialogo() }}</div>
+    }
+    <div class="acciones">
+      <button type="button" class="boton" (click)="dialogo.close()">Cancelar</button>
+      <button type="submit" class="boton boton-primario" [disabled]="guardando()">
+        @if (guardando()) {
+          <span class="cargando" aria-hidden="true"></span>
+        }
+        Guardar
+      </button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,332 @@
+.paso {
+  display: grid;
+  gap: 1rem;
+}
+.paso[hidden] {
+  display: none;
+}
+.paso h2 {
+  margin: 0;
+}
+
+/* --------------------------- Indicador de pasos --------------------------- */
+.pasos ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+.pasos button {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--texto-tenue);
+  font: inherit;
+  cursor: pointer;
+}
+.circulo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--linea);
+  background: var(--vidrio-fuerte);
+  font-weight: 700;
+  font-size: 0.9rem;
+  transition: all var(--transicion);
+}
+.titulo-paso {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.15;
+}
+.pasos .actual {
+  color: var(--texto);
+}
+.pasos .actual .circulo {
+  background: var(--principal);
+  border-color: var(--principal);
+  color: var(--sobre-principal);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--principal) 35%, transparent);
+}
+.pasos .hecho .circulo {
+  border-color: var(--principal);
+  color: var(--principal-fuerte);
+}
+
+/* ---------------------------------- Lugar --------------------------------- */
+.responsable {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: var(--toque);
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radio);
+  background: var(--principal-suave);
+}
+.derecha {
+  margin-left: auto;
+}
+textarea.control {
+  resize: vertical;
+  min-height: 90px;
+}
+.resumen-kg {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+/* ---------------------------------- Fotos --------------------------------- */
+.botones-foto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.botones-foto label:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--principal) 70%, white);
+  outline-offset: 2px;
+}
+.desactivado {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.galeria {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+}
+.galeria li {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radio);
+  overflow: hidden;
+  background: var(--linea);
+}
+.galeria img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.quitar-foto {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  cursor: pointer;
+}
+.num-foto {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.vacio-fotos {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 2rem 1rem;
+  border-radius: var(--radio-l);
+  border: 2px dashed var(--linea);
+  color: var(--texto-tenue);
+}
+
+/* ---------------------------------- Firma --------------------------------- */
+.segmentado {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: var(--radio);
+}
+.segmentado button {
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+  padding: 0.4rem 0.6rem;
+}
+.segmentado button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.firma-guardada {
+  height: 160px;
+  padding: 1rem;
+  border-radius: var(--radio);
+  background: #fff;
+  border: 1px solid var(--linea);
+}
+.firma-guardada app-imagen-api {
+  height: 100%;
+}
+.bloque-firma {
+  display: grid;
+  gap: 0.75rem;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--linea);
+  margin: 0.25rem 0;
+  width: 100%;
+}
+
+/* -------------------------------- Confirmar ------------------------------- */
+.resumen {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+  margin: 0;
+}
+.resumen dt {
+  color: var(--texto-suave);
+}
+.resumen dd {
+  margin: 0;
+  font-weight: 600;
+}
+.tabla-resumen {
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  overflow: hidden;
+  font-size: 0.9rem;
+}
+.fila-resumen {
+  display: grid;
+  grid-template-columns: 2fr 1.3fr 1fr 0.9fr;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+  border-top: 1px solid var(--linea);
+}
+.fila-resumen.encabezado {
+  border-top: 0;
+  background: var(--principal);
+  color: var(--sobre-principal);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fila-resumen.total {
+  font-weight: 800;
+  color: var(--principal-fuerte);
+  background: var(--principal-suave);
+}
+.der {
+  text-align: right;
+}
+@media (max-width: 560px) {
+  .fila-resumen {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'c p' 'r f';
+    row-gap: 0.3rem;
+  }
+  .fila-resumen > :nth-child(1) {
+    grid-area: c;
+    font-weight: 600;
+  }
+  .fila-resumen > :nth-child(2) {
+    grid-area: r;
+  }
+  .fila-resumen > :nth-child(3) {
+    grid-area: f;
+    text-align: right;
+    color: var(--texto-suave);
+  }
+  .fila-resumen > :nth-child(4) {
+    grid-area: p;
+  }
+  .fila-resumen.encabezado > :nth-child(2),
+  .fila-resumen.encabezado > :nth-child(3) {
+    display: none;
+  }
+}
+
+/* ------------------------------- Navegación ------------------------------- */
+.navegacion-pasos {
+  position: sticky;
+  bottom: calc(var(--alto-barra-inferior) + 20px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border-radius: 999px;
+}
+@media (min-width: 960px) {
+  .navegacion-pasos {
+    bottom: 16px;
+  }
+}
+.contador {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+.girar {
+  display: inline-flex;
+  transform: rotate(180deg);
+}
+
+/* ------------------------------ Resultado ------------------------------ */
+.exito {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1.25rem;
+}
+.exito h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+.exito p {
+  margin: 0;
+}
+.sello {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--principal);
+  color: var(--sobre-principal);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--principal) 40%, transparent);
+  animation: aparecer 400ms var(--transicion) both;
+}
+.sello-pendiente {
+  background: var(--aviso);
+  color: #fff;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--aviso) 35%, transparent);
+}
+.exito .aviso {
+  text-align: left;
+  max-width: 46ch;
+}
+.centro {
+  justify-content: center;
+  margin-top: 0.5rem;
+}

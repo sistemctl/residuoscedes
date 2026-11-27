@@ -1,0 +1,140 @@
+<div class="pagina">
+  <header class="pagina-encabezado">
+    <div>
+      <h1>Registros</h1>
+      <p class="tenue">{{ esAdmin() ? 'Todos los registros de recolección.' : 'Sus registros de recolección.' }}</p>
+    </div>
+    <a class="boton boton-primario" routerLink="/nueva-recoleccion"><app-icono nombre="nueva" /> Nueva recolección</a>
+  </header>
+
+  <section class="tarjeta filtros">
+    <div class="barra-busqueda">
+      <div class="campo buscar">
+        <label for="buscar" class="oculto-visual">Buscar</label>
+        <input id="buscar" class="control" type="search" placeholder="Buscar por N°, responsable u observaciones" [value]="filtros().texto" (input)="cambiar('texto', $any($event.target).value)" />
+      </div>
+      <button type="button" class="boton" (click)="verFiltros.set(!verFiltros())" [attr.aria-expanded]="verFiltros()">
+        <app-icono nombre="analitica" /> Filtros
+        @if (filtrosActivos()) {
+          <span class="chip">{{ filtrosActivos() }}</span>
+        }
+      </button>
+    </div>
+    @if (verFiltros()) {
+      <div class="rejilla-form mas-filtros">
+        <div class="campo">
+          <label for="f-desde">Desde</label>
+          <input id="f-desde" class="control" type="date" [value]="filtros().desde" (change)="cambiar('desde', $any($event.target).value)" />
+        </div>
+        <div class="campo">
+          <label for="f-hasta">Hasta</label>
+          <input id="f-hasta" class="control" type="date" [value]="filtros().hasta" (change)="cambiar('hasta', $any($event.target).value)" />
+        </div>
+        <div class="campo">
+          <label for="f-sede">Sede / área</label>
+          <select id="f-sede" class="control" (change)="cambiar('sedeId', $any($event.target).value)">
+            <option value="" [selected]="!filtros().sedeId">Todas</option>
+            @for (s of catalogos.sedes(); track s.id) {
+              <option [value]="s.id" [selected]="'' + s.id === filtros().sedeId">{{ s.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="f-clas">Clasificación</label>
+          <select id="f-clas" class="control" (change)="cambiar('clasificacionId', $any($event.target).value)">
+            <option value="" [selected]="!filtros().clasificacionId">Todas</option>
+            @for (c of catalogos.clasificaciones(); track c.id) {
+              <option [value]="c.id" [selected]="'' + c.id === filtros().clasificacionId">{{ c.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="f-estado">Estado</label>
+          <select id="f-estado" class="control" (change)="cambiar('estado', $any($event.target).value)">
+            <option value="" [selected]="!filtros().estado">Todos</option>
+            <option value="activo" [selected]="filtros().estado === 'activo'">Activos</option>
+            <option value="anulado" [selected]="filtros().estado === 'anulado'">Anulados</option>
+          </select>
+        </div>
+        @if (esAdmin()) {
+          <div class="campo">
+            <label for="f-resp">Responsable</label>
+            <select id="f-resp" class="control" (change)="cambiar('responsableId', $any($event.target).value)">
+              <option value="" [selected]="!filtros().responsableId">Todos</option>
+              @for (u of responsables(); track u.id) {
+                <option [value]="u.id" [selected]="'' + u.id === filtros().responsableId">{{ u.nombre }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+      <div class="acciones">
+        <button type="button" class="boton boton-fantasma" (click)="limpiar()"><app-icono nombre="restaurar" /> Limpiar filtros</button>
+      </div>
+    }
+  </section>
+
+  @if (error()) {
+    <div class="aviso aviso-error" role="alert">
+      <app-icono nombre="alerta" /> {{ error() }}
+      <button type="button" class="boton boton-pequeno derecha" (click)="buscar()">Reintentar</button>
+    </div>
+  }
+
+  <p class="tenue pequeno conteo" aria-live="polite">{{ total() }} registro(s)</p>
+
+  @if (!cargando() && items().length === 0 && !error()) {
+    <section class="tarjeta vacio">
+      <app-icono nombre="registros" [tamano]="40" />
+      <p>No hay registros con estos criterios.</p>
+    </section>
+  }
+
+  <ul class="lista" role="list">
+    @for (r of items(); track r.id) {
+      <li>
+        <a class="tarjeta registro" [routerLink]="['/registros', r.id]" [class.anulado]="r.estado === 'anulado'">
+          <div class="numero">
+            <span>N°</span>
+            <strong>{{ r.numero }}</strong>
+          </div>
+          <div class="datos">
+            <strong>{{ r.fechaRegistro | date: "d MMM y, h:mm a" }}</strong>
+            <span class="tenue pequeno">
+              {{ r.sede?.nombre ?? 'Sin sede' }}
+              @if (esAdmin()) {
+                · {{ r.responsableNombre }}
+              }
+            </span>
+            <span class="chips">
+              @if (r.estado === 'anulado') {
+                <span class="chip chip-error">Anulado</span>
+              }
+              @if (r.esPrueba) {
+                <span class="chip chip-alerta">Prueba</span>
+              }
+              @if (r.creadoSinConexion) {
+                <span class="chip chip-neutro">Sin conexión</span>
+              }
+              <span class="chip chip-neutro">{{ r.lineas }} material(es)</span>
+              @if (r.fotos) {
+                <span class="chip chip-neutro">{{ r.fotos }} foto(s)</span>
+              }
+            </span>
+          </div>
+          <div class="peso">
+            <strong>{{ fmtKg(r.totalKg) }}</strong>
+            <span>kg</span>
+            <span class="aprov" title="Porcentaje aprovechable">{{ porcentaje(r) }} % aprov.</span>
+          </div>
+        </a>
+      </li>
+    }
+  </ul>
+
+  @if (cargando()) {
+    <p class="vacio"><span class="cargando" aria-hidden="true"></span> Cargando…</p>
+  } @else if (hayMas()) {
+    <button type="button" class="boton boton-bloque" (click)="buscar(true)">Cargar más</button>
+  }
+</div>
